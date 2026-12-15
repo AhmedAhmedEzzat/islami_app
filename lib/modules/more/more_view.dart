@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../core/constants/app_links.dart';
 import '../../core/constants/assets.dart';
 import '../../core/services/prayer_times_service.dart';
 import '../../core/services/review_prompt.dart';
@@ -170,8 +171,11 @@ class MoreView extends StatelessWidget {
                 ListTile(
                   leading: const Icon(Icons.share_outlined),
                   title: Text(l10n.shareApp),
+                  subtitle: Text(l10n.shareAppSubtitle),
+                  // The link opens the newest test build, so it stays
+                  // current as new versions come out.
                   onTap: () => SharePlus.instance.share(
-                    ShareParams(text: l10n.shareAppText),
+                    ShareParams(text: l10n.shareAppText(AppLinks.download)),
                   ),
                 ),
                 ListTile(
