@@ -77,6 +77,13 @@ abstract final class PrefsKeys {
       '${day.day.toString().padLeft(2, '0')}';
   static const String tasbehCount = 'tasbeh.count';
 
+  /// Days excused from prayer, and travel days, as yyyy-mm-dd; and the day
+  /// the mode now on was turned on.
+  static const String excusedDays = 'tracker.excused.days';
+  static const String excusedSince = 'tracker.excused.since';
+  static const String travelDays = 'tracker.travel.days';
+  static const String travelSince = 'tracker.travel.since';
+
   /// Missed prayers still to make up, per prayer name.
   static const String qadaFasts = 'qada.fasts';
   static String qada(String prayer) => 'qada.$prayer';

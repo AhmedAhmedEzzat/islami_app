@@ -1,5 +1,6 @@
 import 'package:adhan/adhan.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sakina/core/services/day_modes.dart';
 import 'package:sakina/core/services/prayer_config.dart';
 import 'package:sakina/core/services/prayer_times_service.dart';
 import 'package:sakina/core/services/prayer_tracker.dart';
@@ -66,6 +67,100 @@ void main() {
       final early = DateTime(2026, 10, 2);
       await logAll(DateTime(2026, 10, 1));
       expect(PrayerTracker.monthPercent(early), 50);
+    });
+  });
+
+  group('gentle consistency', () {
+    setUp(() async {
+      SharedPreferences.setMockInitialValues({});
+      await LocalStorageServices.init();
+    });
+
+    final today = DateTime(2026, 10, 15, 14, 30);
+    DateTime ago(int days) => DateTime(today.year, today.month, today.day - days);
+
+    test('the week counts complete days, and an unfinished today is not a miss', () async {
+      await logAll(ago(1));
+      await logAll(ago(2));
+      await PrayerTracker.toggle(today, PrayerName.fajr);
+      final w = PrayerTracker.week(today);
+      expect(w.kept, 2);
+      expect(w.outOf, 6);
+      await logAll(today); // Fajr was ticked, so this unticks it...
+      await PrayerTracker.toggle(today, PrayerName.fajr); // ...and this ticks it again.
+      expect(PrayerTracker.week(today), (kept: 3, outOf: 7));
+    });
+
+    test('one missed day a week is forgiven, a second one is not', () async {
+      for (final d in [1, 2, 4, 5, 6]) {
+        await logAll(ago(d));
+      }
+      // Day 3 missed: forgiven, so the run reaches back over it.
+      expect(PrayerTracker.steadyRun(today), 5);
+      // A second miss within the week (day 7) ends the run there.
+      await logAll(ago(8));
+      expect(PrayerTracker.steadyRun(today), 5);
+    });
+
+    test('a missed yesterday is forgiven too', () async {
+      await logAll(ago(2));
+      await logAll(ago(3));
+      expect(PrayerTracker.steadyRun(today), 2);
+    });
+
+    test('excused days are left out of every count', () async {
+      await logAll(ago(1));
+      await DayModes.set(DayMode.excused, true, now: ago(4));
+      await DayModes.set(DayMode.excused, false, now: ago(2));
+      await logAll(ago(5));
+      await logAll(ago(6));
+      // Days 2 to 4 were excused, so the run passes over them.
+      expect(PrayerTracker.steadyRun(today), 3);
+      final w = PrayerTracker.week(today);
+      expect(w.outOf, 3); // Days 1, 5 and 6; today is unfinished.
+      expect(PrayerTracker.prayerDays(PrayerName.fajr, today, 7), (done: 3, outOf: 4));
+    });
+
+    test('the longest steady run is found in the past too', () async {
+      for (var d = 20; d <= 29; d++) {
+        await logAll(ago(d));
+      }
+      expect(PrayerTracker.steadyRun(today), 0);
+      expect(PrayerTracker.bestSteadyRun(today), 10);
+    });
+  });
+
+  group('DayModes', () {
+    setUp(() async {
+      SharedPreferences.setMockInitialValues({});
+      await LocalStorageServices.init();
+    });
+
+    final start = DateTime(2026, 3, 1, 9);
+    DateTime plus(int days) => DateTime(start.year, start.month, start.day + days, 9);
+
+    test('a mode covers each day from when it was turned on, and keeps them when off', () async {
+      expect(DayModes.isOn(DayMode.travel, start), isFalse);
+      await DayModes.set(DayMode.travel, true, now: start);
+      expect(DayModes.isOn(DayMode.travel, plus(2)), isTrue);
+      expect(DayModes.isTravel(plus(2)), isTrue);
+      expect(DayModes.isTravel(plus(-1)), isFalse);
+
+      await DayModes.set(DayMode.travel, false, now: plus(3));
+      expect(DayModes.isOn(DayMode.travel, plus(4)), isFalse);
+      for (var d = 0; d <= 3; d++) {
+        expect(DayModes.isTravel(plus(d)), isTrue, reason: 'day $d');
+      }
+      expect(DayModes.isTravel(plus(4)), isFalse);
+      // The two modes are separate.
+      expect(DayModes.isExcused(plus(1)), isFalse);
+    });
+
+    test('a mode left on ends by itself after the longest spell', () async {
+      await DayModes.set(DayMode.excused, true, now: start);
+      expect(DayModes.isOn(DayMode.excused, plus(DayModes.longestSpell - 1)), isTrue);
+      expect(DayModes.isOn(DayMode.excused, plus(DayModes.longestSpell)), isFalse);
+      expect(DayModes.isExcused(plus(DayModes.longestSpell + 3)), isFalse);
     });
   });
 

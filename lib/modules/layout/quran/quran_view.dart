@@ -368,7 +368,7 @@ class _NotesList extends StatelessWidget {
   }
 }
 
-/// Today's pages, the week's and the reading streak, once there is any
+/// Today's pages, the week's and the days read this week, once there is any
 /// reading to show.
 class _ReadingStatsStrip extends StatelessWidget {
   const _ReadingStatsStrip();
@@ -403,7 +403,8 @@ class _ReadingStatsStrip extends StatelessWidget {
                 children: [
                   stat(Icons.today_outlined, '${ReadingStats.pagesOn(now)}', l10n.readingToday),
                   stat(Icons.date_range_outlined, '$week', l10n.readingWeek),
-                  stat(Icons.local_fire_department_outlined, '${ReadingStats.streak(now)}', l10n.readingStreak),
+                  // Days of the week rather than a run, so a missed day is not a loss.
+                  stat(Icons.event_available_outlined, '${ReadingStats.daysThisWeek(now)}', l10n.readingDaysWeek),
                 ],
               ),
             ),
