@@ -63,4 +63,12 @@ void main() {
       expect(Khatma.notifier.value!.isComplete, isTrue);
     });
   });
+
+  test('a plan set up ahead waits for its start, and reading early still counts', () {
+    final p = KhatmaPlan(start: DateTime(2027, 2, 8), days: 30, furthest: 3);
+    expect(p.startsLater(DateTime(2027, 2, 1, 20)), isTrue);
+    expect(p.startsLater(DateTime(2027, 2, 8, 0, 1)), isFalse);
+    expect(p.dayIndex(DateTime(2027, 2, 1)), 0);
+    expect(p.today(DateTime(2027, 2, 8)).from, 4);
+  });
 }

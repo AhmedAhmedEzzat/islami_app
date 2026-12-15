@@ -150,7 +150,7 @@ class SettingsState {
 
   /// Friday is on from the start; the daily ones, one of them at night, are
   /// for the user to choose.
-  static const Set<SunnahAlert> defaultSunnahAlerts = {SunnahAlert.jumuah};
+  static const Set<SunnahAlert> defaultSunnahAlerts = {SunnahAlert.jumuah, SunnahAlert.lastTenNights};
 
   static const Set<FastingAlert> defaultFastingAlerts = {
     FastingAlert.mondayThursday,

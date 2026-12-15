@@ -63,6 +63,8 @@ abstract final class NotificationRefresh {
       dailyHadith: state.dailyHadith,
       dailyLimit: state.dailyReminderLimit,
       pausedDay: state.remindersPausedOn,
+      // A Ramadan khatma set up early waits for the 1st of Ramadan.
+      khatmaFrom: Khatma.notifier.value?.start,
     );
   }
 

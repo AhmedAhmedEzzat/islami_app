@@ -70,4 +70,36 @@ void main() {
     expect(earlier.daysFrom(DateTime(2026, 3, 2)), 10);
     expect(earlier.daysFrom(DateTime(2026, 3, 12, 23, 59)), 0);
   });
+
+  group('Ramadan helpers', () {
+    final first = IslamicCalendar.toGregorian(1448, 9, 1);
+    final length = IslamicCalendar.daysInMonth(1448, 9);
+    DateTime day(int n) => DateTime(first.year, first.month, first.day + n - 1);
+
+    test('a Ramadan khatma before Ramadan covers the whole month from the 1st', () {
+      final offer = IslamicCalendar.ramadanKhatma(day(-9));
+      expect(offer, (start: first, days: length));
+      expect(IslamicCalendar.ramadanKhatma(day(-30)), isNull, reason: 'too early to offer');
+    });
+
+    test('during Ramadan it runs from today to the last day', () {
+      final offer = IslamicCalendar.ramadanKhatma(day(10));
+      expect(offer, (start: day(10), days: length - 9));
+      expect(IslamicCalendar.ramadanKhatma(day(length - 1)), isNull, reason: 'fewer than three days left');
+    });
+
+    test('the last ten nights begin on the evening of the 20th', () {
+      expect(IslamicCalendar.lastTenNight(day(19)), isNull);
+      expect(IslamicCalendar.lastTenNight(day(20)), 21);
+      expect(IslamicCalendar.lastTenNight(day(length - 1)), length);
+      expect(IslamicCalendar.lastTenNight(day(length)), isNull, reason: 'the eve of Eid');
+    });
+
+    test('the after-Ramadan offer runs for the first half of Shawwal', () {
+      expect(IslamicCalendar.afterRamadanYear(day(length + 1)), 1448);
+      expect(IslamicCalendar.afterRamadanYear(day(length + 15)), 1448);
+      expect(IslamicCalendar.afterRamadanYear(day(length + 16)), isNull);
+      expect(IslamicCalendar.afterRamadanYear(day(10)), isNull);
+    });
+  });
 }

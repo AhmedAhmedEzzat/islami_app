@@ -1,7 +1,9 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/constants/constants.dart';
 import '../../core/services/mushaf_layout.dart';
+import '../../core/state/settings_cubit.dart';
 import '../../core/theme/app_tokens.dart';
 import '../../core/utils/l10n_ext.dart';
 import '../home/daily_deeds_card.dart';
@@ -35,6 +37,7 @@ class KhatmaView extends StatelessWidget {
       children: [
         KhatmaCard(
           now: DateTime.now(),
+          hijriOffset: context.select((SettingsCubit c) => c.state.hijriOffset),
           onOpenPage: (p) => _openPage(context, p),
         ),
       ],

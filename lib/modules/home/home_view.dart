@@ -263,7 +263,7 @@ class _HomeViewState extends State<HomeView> {
                 ),
               ),
               const SizedBox(height: AppSpacing.md),
-              enter(_QuranCard(now: _now, onOpenSura: _openSura, onOpenPage: _openPage)),
+              enter(_QuranCard(now: _now, hijriOffset: offset, onOpenSura: _openSura, onOpenPage: _openPage)),
               const SizedBox(height: AppSpacing.lg),
               enter(
                 _DailyInspiration(
@@ -764,11 +764,13 @@ class _VerseOfTheDayState extends State<_VerseOfTheDay> {
 class _QuranCard extends StatelessWidget {
   const _QuranCard({
     required this.now,
+    required this.hijriOffset,
     required this.onOpenSura,
     required this.onOpenPage,
   });
 
   final DateTime now;
+  final int hijriOffset;
   final void Function(SuraDataModel sura) onOpenSura;
   final ValueChanged<int> onOpenPage;
 
@@ -780,8 +782,10 @@ class _QuranCard extends StatelessWidget {
         valueListenable: RecentSuras.notifier,
         builder: (context, recent, _) {
           final Widget child;
-          if (plan != null || recent.isEmpty) {
-            child = KhatmaCard(now: now, onOpenPage: onOpenPage);
+          // Near Ramadan and just after it, the khatma offer comes before
+          // the sura last read.
+          if (plan != null || recent.isEmpty || KhatmaCard.hasSeasonalOffer(now, hijriOffset)) {
+            child = KhatmaCard(now: now, hijriOffset: hijriOffset, onOpenPage: onOpenPage);
           } else {
             final sura = recent.first;
             child = Card(

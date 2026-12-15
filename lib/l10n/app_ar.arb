@@ -643,5 +643,21 @@
   "travelSetting": "في سفر",
   "travelSubtitle": "يجوز قصر الظهر والعصر والعشاء إلى ركعتين، ويجوز عند أكثر المذاهب جمع الظهر مع العصر والمغرب مع العشاء.",
   "travelTwoRakahs": "ركعتان في السفر",
-  "dayModeSince": "مفعّل منذ {date}"
+  "dayModeSince": "مفعّل منذ {date}",
+  "khatmaRamadanInvite": "ختمة رمضان",
+  "khatmaRamadanSoon": "إتمام القرآن في رمضان، بدءًا من {date}",
+  "khatmaRamadanNow": "إتمام القرآن قبل نهاية رمضان، الأيام المتبقية: {days}",
+  "khatmaRamadanChoice": "رمضان",
+  "khatmaRamadanStarts": "تبدأ في ١ رمضان ({date}) وتنتهي بانتهاء الشهر",
+  "khatmaRamadanEnds": "تبدأ اليوم وتنتهي بانتهاء رمضان",
+  "khatmaAfterRamadan": "صحبة القرآن بعد رمضان",
+  "khatmaAfterRamadanSubtitle": "صفحة كل يوم: ختمة كاملة في أقل من سنتين",
+  "khatmaPageADay": "صفحة كل يوم",
+  "khatmaBeginsOn": "تبدأ {date}",
+  "khatmaBeginsOnBody": "تبدأ الختمة في {date}، والقراءة قبل ذلك تُحتسب أيضًا.",
+  "lastTenSetting": "العشر الأواخر من رمضان",
+  "lastTenSubtitle": "بعد العشاء بساعة كل ليلة، مع دعاء ليلة القدر في الليالي الوتر",
+  "lastTenTitle": "الليلة {night} من رمضان",
+  "lastTenBody": "من ليالي العشر الأواخر: وقت للصلاة والقراءة والدعاء.",
+  "lastTenOddBody": "«تحرَّوا ليلة القدر في الوتر من العشر الأواخر من رمضان» (البخاري ٢٠١٧).\nاللهم إنك عفوٌّ تحب العفو فاعفُ عني (الترمذي ٣٥١٣)."
 }
