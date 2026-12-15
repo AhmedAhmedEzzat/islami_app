@@ -38,6 +38,7 @@ import 'package:sakina/modules/more/hifz_view.dart';
 import 'package:sakina/modules/more/names_learn_view.dart';
 import 'package:sakina/modules/more/listen_view.dart';
 import 'package:sakina/modules/more/more_view.dart';
+import 'package:sakina/modules/more/privacy_view.dart';
 import 'package:sakina/modules/more/today_views.dart';
 import 'package:sakina/modules/settings/reminders_view.dart';
 import 'package:sakina/modules/settings/settings_view.dart';
@@ -97,6 +98,7 @@ void main() {
   final pages = <String, Widget Function()>{
     'Home': () => const HomeView(),
     'More': () => const MoreView(),
+    'Privacy': () => const PrivacyView(),
     'Settings': () => const SettingsView(),
     'Reminders': () => const RemindersView(),
     'Listen': () => const ListenView(),

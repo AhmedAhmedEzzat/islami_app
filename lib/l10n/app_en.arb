@@ -1064,5 +1064,16 @@
   "otherRemindersSubtitle": "{count, plural, =0{All off} =1{1 on} other{{count} on}} · hadith, adhkar, sunnah and fasting",
   "@otherRemindersSubtitle": {"placeholders": {"count": {"type": "int"}}},
   "dailyRemindersHeader": "Every day",
-  "notificationsOffHint": "Turn this on for the adhan and for daily reminders. Everything else here appears once it is on."
+  "notificationsOffHint": "Turn this on for the adhan and for daily reminders. Everything else here appears once it is on.",
+  "zikrReference": "Hisn al-Muslim, no. {number}",
+  "@zikrReference": {"placeholders": {"number": {"type": "int"}}},
+  "privacyTitle": "Your privacy",
+  "privacySubtitle": "No ads and no tracking",
+  "privacyIntro": "Sakina has no ads, no tracking and no account. Nothing about you is sent to us.",
+  "privacyNoAds": "No ads, ever, and nothing in the app is locked behind a payment.",
+  "privacyNoTracking": "No analytics or tracking: the app has no code that records what you do or reports it anywhere.",
+  "privacyOnDevice": "Prayer times, the Qibla and the Hijri date are worked out on your phone.",
+  "privacyLocation": "Your location stays on your phone. To show your city's name, or find a city you type, the app asks your phone's own map service, as other apps do.",
+  "privacyYourData": "Bookmarks, notes, your prayer log and your progress stay on your phone. A backup goes only where you send it.",
+  "privacyInternet": "The internet is used only to play or download recitations, play the radio and download tafsir."
 }

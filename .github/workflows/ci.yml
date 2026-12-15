@@ -3,8 +3,9 @@ name: CI
 on:
   push:
     branches: [master]
+  # Every pull request, so the ones stacked on another branch are checked
+  # too, not only those that target master.
   pull_request:
-    branches: [master]
 
 concurrency:
   group: ci-${{ github.ref }}

@@ -171,6 +171,14 @@ void main() {
       expect(_counterText(tester, first.id), '${first.count - 1} left');
     });
 
+    testWidgets('each dhikr names its number in Hisn al-Muslim, so it can be checked', (tester) async {
+      final chapter = await _bundled(tester, FeaturedAzkar.sleep);
+      final first = chapter.items.first;
+      await _pumpReader(tester, AzkarView(chapterId: chapter.id, clock: clock));
+      final reference = tester.widget<Text>(find.byKey(AzkarView.referenceKey(first.id)));
+      expect(reference.data, 'Hisn al-Muslim, no. ${first.id}');
+    });
+
     testWidgets('a long-press takes back a count by mistake', (tester) async {
       final chapter = await _bundled(tester, FeaturedAzkar.sleep);
       final first = chapter.items.first;
