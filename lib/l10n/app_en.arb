@@ -1132,5 +1132,12 @@
   "lastTenTitle": "Night {night} of Ramadan",
   "@lastTenTitle": {"placeholders": {"night": {"type": "int"}}},
   "lastTenBody": "One of the last ten nights: a time to pray, read and make du'a.",
-  "lastTenOddBody": "\"Seek Laylat al-Qadr in the odd nights of the last ten\" (Bukhari 2017).\nAllahumma innaka 'afuwwun tuhibbul-'afwa fa'fu 'anni: O Allah, You pardon and love to pardon, so pardon me (Tirmidhi 3513)."
+  "lastTenOddBody": "\"Seek Laylat al-Qadr in the odd nights of the last ten\" (Bukhari 2017).\nAllahumma innaka 'afuwwun tuhibbul-'afwa fa'fu 'anni: O Allah, You pardon and love to pardon, so pardon me (Tirmidhi 3513).",
+  "shareGreeting": "Share a greeting",
+  "eidMubarak": "Eid Mubarak",
+  "greetingRamadanCitation": "Ramadan {year} AH",
+  "@greetingRamadanCitation": {"placeholders": {"year": {"type": "int"}}},
+  "greetingRamadanTranslation": "May Allah accept our fasting and night prayers, and yours.",
+  "greetingEidCitation": "What the Companions said to one another on Eid (Ibn Hajar, Fath al-Bari)",
+  "greetingEidTranslation": "May Allah accept it from us and from you."
 }

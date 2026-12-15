@@ -102,4 +102,12 @@ void main() {
       expect(IslamicCalendar.afterRamadanYear(day(10)), isNull);
     });
   });
+
+  test('the days of Eid are the first three of Shawwal and the 10th to 13th of Dhul-Hijjah', () {
+    expect(IslamicCalendar.eidOn(IslamicCalendar.toGregorian(1448, 10, 1)), IslamicEvent.eidFitr);
+    expect(IslamicCalendar.eidOn(IslamicCalendar.toGregorian(1448, 10, 3)), IslamicEvent.eidFitr);
+    expect(IslamicCalendar.eidOn(IslamicCalendar.toGregorian(1448, 10, 4)), isNull);
+    expect(IslamicCalendar.eidOn(IslamicCalendar.toGregorian(1448, 12, 9)), isNull);
+    expect(IslamicCalendar.eidOn(IslamicCalendar.toGregorian(1448, 12, 13)), IslamicEvent.eidAdha);
+  });
 }
