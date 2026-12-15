@@ -177,7 +177,7 @@ class _TrackerViewState extends State<TrackerView> {
                   (DayMode.travel, Icons.luggage_outlined, l10n.travelSetting, l10n.travelSubtitle),
                 ])
                   SwitchListTile(
-                    key: modeKey(mode),
+                    key: TrackerView.modeKey(mode),
                     value: DayModes.isOn(mode, today),
                     secondary: Icon(icon),
                     title: Text(title),
