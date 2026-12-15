@@ -620,7 +620,7 @@
   "pauseTodaySubtitle": "الأذان يبقى كما هو، والتذكيرات تعود غدًا تلقائيًا.",
   "dailyLimitSetting": "عدد التذكيرات في اليوم",
   "dailyLimitNone": "بلا حد",
-  "dailyLimitAtMost": "{count, plural, =3{3 على الأكثر} =5{5 على الأكثر} =8{8 على الأكثر} other{{count} على الأكثر}}",
+  "dailyLimitAtMost": "{count} على الأكثر",
   "dailyLimitNote": "الأذان وتنبيهات الصيام لا تُحسب أبدًا، وتذكيرات الذكر هي أول ما يُترك.",
   "remindersPausedToday": "التذكيرات متوقفة اليوم",
   "setupBatteryTitle": "ليصل الأذان في وقته",
