@@ -1081,7 +1081,7 @@
   "pauseTodaySubtitle": "The adhan still sounds. Reminders come back tomorrow by themselves.",
   "dailyLimitSetting": "Reminders a day",
   "dailyLimitNone": "No limit",
-  "dailyLimitAtMost": "{count, plural, other{At most {count}}}",
+  "dailyLimitAtMost": "At most {count}",
   "@dailyLimitAtMost": {"placeholders": {"count": {"type": "int"}}},
   "dailyLimitNote": "The adhan and fasting alerts are never counted. Dhikr reminders are left out first.",
   "remindersPausedToday": "Reminders paused for today",
