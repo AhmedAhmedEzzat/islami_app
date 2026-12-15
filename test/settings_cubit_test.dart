@@ -31,6 +31,28 @@ void main() {
     expect(reloaded.state.dhikrHours, 0);
   });
 
+  test('no daily limit by default, and a chosen one survives a reload', () async {
+    final cubit = SettingsCubit()..load();
+    expect(cubit.state.dailyReminderLimit, 0);
+
+    await cubit.setDailyReminderLimit(5);
+    expect((SettingsCubit()..load()).state.dailyReminderLimit, 5);
+  });
+
+  test('pausing is for today only, and can be undone', () async {
+    final cubit = SettingsCubit()..load();
+    final now = DateTime(2026, 12, 15, 9, 30);
+    expect(cubit.state.remindersPausedToday(now), isFalse);
+
+    await cubit.pauseRemindersToday(now);
+    final reloaded = SettingsCubit()..load();
+    expect(reloaded.state.remindersPausedToday(now), isTrue);
+    expect(reloaded.state.remindersPausedToday(DateTime(2026, 12, 16, 0, 5)), isFalse);
+
+    await reloaded.resumeReminders();
+    expect((SettingsCubit()..load()).state.remindersPausedOn, isNull);
+  });
+
   test('a saved theme mode survives a reload', () async {
     final first = SettingsCubit()..load();
     await first.setThemeMode(ThemeMode.dark);

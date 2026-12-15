@@ -31,7 +31,12 @@ Fajr), the phone's usual notification sound, or nothing, as chosen in
 Settings. Reminders and the other alerts always use the usual sound.
 The adhan notification has a **Stop** button. Settings has **Test the adhan**
 and an **Adhan not playing?** checklist, including the battery-saver settings
-that stop alarms on Samsung and Xiaomi phones.
+that stop alarms on Samsung and Xiaomi phones, with a button to the phone's battery screen.
+On phones known to stop apps in the background (Xiaomi, Oppo, Realme, Vivo, Huawei, Samsung and others),
+the setup page at first launch adds a step that opens that screen.
+**Keep it calm**: the reminders page can **pause reminders for today** (the adhan still sounds; they come
+back the next day) and set a **daily limit** of 3, 5 or 8 reminders (no limit by default). The adhan, the
+heads-up before it and fasting alerts never count; the dhikr reminders are the first left out.
 Alerts are scheduled two weeks ahead and topped up whenever the app opens and,
 on Android, by a background task every 12 hours, so they keep coming even if
 the app is not opened.

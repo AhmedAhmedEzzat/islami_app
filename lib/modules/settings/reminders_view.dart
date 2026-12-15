@@ -27,6 +27,12 @@ class RemindersView extends StatelessWidget {
       s.sunnahAlerts.length +
       s.fastingAlerts.length;
 
+  static const Key pauseTodayKey = ValueKey('reminders-pause-today');
+  static const Key dailyLimitKey = ValueKey('reminders-daily-limit');
+
+  static String limitLabel(BuildContext context, int limit) =>
+      limit == 0 ? context.l10n.dailyLimitNone : context.l10n.dailyLimitAtMost(limit);
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -35,9 +41,46 @@ class RemindersView extends StatelessWidget {
       body: BlocBuilder<SettingsCubit, SettingsState>(
         builder: (context, state) {
           final cubit = context.read<SettingsCubit>();
+          final pausedToday = state.remindersPausedToday(DateTime.now());
           return ListView(
             padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
             children: [
+              SettingsSection(
+                title: l10n.calmRemindersHeader,
+                icon: Icons.spa_outlined,
+                children: [
+                  SwitchListTile(
+                    key: pauseTodayKey,
+                    value: pausedToday,
+                    title: Text(l10n.pauseTodaySetting),
+                    subtitle: Text(l10n.pauseTodaySubtitle),
+                    secondary: const Icon(Icons.notifications_paused_outlined),
+                    onChanged: (on) => on ? cubit.pauseRemindersToday() : cubit.resumeReminders(),
+                  ),
+                  ListTile(
+                    key: dailyLimitKey,
+                    leading: const Icon(Icons.tune_outlined),
+                    title: Text(l10n.dailyLimitSetting),
+                    subtitle: Text(
+                      '${limitLabel(context, state.dailyReminderLimit)}\n${l10n.dailyLimitNote}',
+                    ),
+                    isThreeLine: true,
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () async {
+                      final picked = await showSettingsPicker<int>(
+                        context,
+                        l10n.dailyLimitSetting,
+                        {
+                          for (final n in PrayerNotificationService.dailyLimitChoices)
+                            n: limitLabel(context, n),
+                        },
+                        state.dailyReminderLimit,
+                      );
+                      if (picked != null) cubit.setDailyReminderLimit(picked);
+                    },
+                  ),
+                ],
+              ),
               SettingsSection(
                 title: l10n.dailyRemindersHeader,
                 icon: Icons.today_outlined,

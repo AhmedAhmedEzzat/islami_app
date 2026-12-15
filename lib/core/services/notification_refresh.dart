@@ -61,6 +61,8 @@ abstract final class NotificationRefresh {
       sunnah: state.sunnahAlerts,
       dhikrHours: state.dhikrHours,
       dailyHadith: state.dailyHadith,
+      dailyLimit: state.dailyReminderLimit,
+      pausedDay: state.remindersPausedOn,
     );
   }
 

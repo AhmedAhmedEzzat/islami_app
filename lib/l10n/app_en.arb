@@ -1075,5 +1075,19 @@
   "privacyOnDevice": "Prayer times, the Qibla and the Hijri date are worked out on your phone.",
   "privacyLocation": "Your location stays on your phone. To show your city's name, or find a city you type, the app asks your phone's own map service, as other apps do.",
   "privacyYourData": "Bookmarks, notes, your prayer log and your progress stay on your phone. A backup goes only where you send it.",
-  "privacyInternet": "The internet is used only to play or download recitations, play the radio and download tafsir."
+  "privacyInternet": "The internet is used only to play or download recitations, play the radio and download tafsir.",
+  "calmRemindersHeader": "Keep it calm",
+  "pauseTodaySetting": "Pause reminders for today",
+  "pauseTodaySubtitle": "The adhan still sounds. Reminders come back tomorrow by themselves.",
+  "dailyLimitSetting": "Reminders a day",
+  "dailyLimitNone": "No limit",
+  "dailyLimitAtMost": "{count, plural, other{At most {count}}}",
+  "@dailyLimitAtMost": {"placeholders": {"count": {"type": "int"}}},
+  "dailyLimitNote": "The adhan and fasting alerts are never counted. Dhikr reminders are left out first.",
+  "remindersPausedToday": "Reminders paused for today",
+  "setupBatteryTitle": "Keep the adhan on time",
+  "setupBatteryBody": "This phone's battery saving can stop Sakina in the background, and then the adhan stays silent. Allow Sakina to run there.",
+  "setupBatteryDone": "Done. If the adhan is ever silent, you can check this again in Settings.",
+  "setupBatteryAction": "Open settings",
+  "adhanHelpBatteryOpen": "Battery settings"
 }

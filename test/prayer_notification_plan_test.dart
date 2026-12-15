@@ -323,6 +323,69 @@ void main() {
     });
   });
 
+  group('daily limit and pause today', () {
+    List<ScheduledAlert> busy(DateTime now, {int limit = 0, DateTime? paused}) =>
+        PrayerNotificationService.plan(
+          coordinates: place,
+          now: now,
+          fridayKahf: true,
+          adhkar: true,
+          khatma: true,
+          sunnah: SunnahAlert.values.toSet(),
+          dhikrHours: 2,
+          dailyHadith: true,
+          fasting: FastingAlert.values.toSet(),
+          dailyLimit: limit,
+          pausedDay: paused,
+        );
+
+    DateTime dayOf(DateTime t) => DateTime(t.year, t.month, t.day);
+    final optional = PrayerNotificationService.optionalKinds;
+
+    test('no limit leaves the plan as it was', () {
+      expect(busy(monday).map((a) => a.id), busy(monday, limit: 0).map((a) => a.id));
+    });
+
+    test('a limit caps the optional reminders of every day and keeps the rest', () {
+      final all = busy(monday);
+      final capped = busy(monday, limit: 3);
+      final days = {for (final a in all) dayOf(a.time)};
+      for (final d in days) {
+        expect(PrayerNotificationService.optionalOn(capped, d), lessThanOrEqualTo(3), reason: '$d');
+      }
+      // The adhan, the heads-up and fasting alerts are all still there.
+      bool notOptional(ScheduledAlert a) => !optional.contains(a.kind);
+      expect(capped.where(notOptional).map((a) => a.id), all.where(notOptional).map((a) => a.id));
+    });
+
+    test('dhikr reminders are the first left out', () {
+      final capped = busy(monday, limit: 3);
+      // Every day has at least three reminders ranked above the dhikr (the
+      // adhkar and the khatma, or Friday's), so three leaves no dhikr.
+      expect(ofKind(capped, AlertKind.dhikr), isEmpty);
+      expect(ofKind(capped, AlertKind.morningAdhkar), isNotEmpty);
+    });
+
+    test('a paused day has no optional reminders, but still the adhan', () {
+      final paused = busy(monday, paused: monday);
+      final today = dayOf(monday);
+      expect(PrayerNotificationService.optionalOn(paused, today), 0);
+      expect(ofKind(paused, AlertKind.prayer).where((a) => dayOf(a.time) == today), hasLength(5));
+      // The next day is back to normal.
+      final tomorrow = DateTime(today.year, today.month, today.day + 1);
+      expect(PrayerNotificationService.optionalOn(paused, tomorrow),
+          PrayerNotificationService.optionalOn(busy(monday), tomorrow));
+    });
+
+    test('the same reminders are kept whatever the hour it is rebuilt', () {
+      final early = busy(monday, limit: 5);
+      final noon = DateTime(monday.year, monday.month, monday.day, 12);
+      final later = busy(noon, limit: 5);
+      final expected = early.where((a) => a.time.isAfter(noon)).map((a) => a.id).toList();
+      expect(later.map((a) => a.id), expected);
+    });
+  });
+
   test('every calendar day is planned once, across a clock change', () {
     // Egypt and Europe put their clocks back in late October; run this file
     // with TZ=Africa/Cairo or TZ=Europe/Berlin to exercise it.
