@@ -1,9 +1,13 @@
 name: Android APK
 
 # Builds installable release APKs for testing on a phone. Run it by hand
-# from the Actions tab, or push to a claude/ branch. The APK is kept as a
-# workflow artifact and published as a pre-release, so it can be downloaded
-# straight onto the phone.
+# from the Actions tab, or push to master or a claude/ branch. The APK is
+# kept as a workflow artifact and published as a pre-release, so it can be
+# downloaded straight onto the phone.
+#
+# A build from master, or one run by hand, also replaces the files of the
+# "sakina-test" pre-release: the one link the app's Share Sakina sends, so
+# testers always get the newest build without a new link.
 #
 # Once the Play upload key is stored in the repository's secrets (see
 # "Publishing to Google Play" in README.md), the same run also builds the
@@ -13,7 +17,7 @@ name: Android APK
 on:
   workflow_dispatch:
   push:
-    branches: ['claude/**']
+    branches: [master, 'claude/**']
 
 concurrency:
   group: apk-${{ github.ref }}
@@ -124,3 +128,22 @@ jobs:
               --title "Test build $TAG" \
               --notes "Release build from ${{ github.ref_name }} at ${{ github.sha }} for testing. Most phones need the arm64 APK; the arm32 one is for older phones. $SIGNED"
           fi
+
+      # The link testers pass on. Only master and hand-run builds move it, so
+      # a work-in-progress branch never replaces what testers download. The
+      # tag is moved to this commit and the files keep fixed names.
+      - name: Update the shared test link
+        if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/master'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SIGNED: ${{ steps.out.outputs.signed }}
+        run: |
+          short=$(git rev-parse --short HEAD)
+          cp "sakina-${short}-arm64.apk" sakina-arm64.apk
+          cp "sakina-${short}-arm32.apk" sakina-arm32.apk
+          gh release delete sakina-test --cleanup-tag --yes > /dev/null 2>&1 || true
+          gh release create sakina-test sakina-arm64.apk sakina-arm32.apk \
+            --target "${{ github.sha }}" \
+            --prerelease \
+            --title "Sakina test version" \
+            --notes "The newest test version of Sakina ($short, from ${{ github.ref_name }}). Most phones need sakina-arm64.apk; sakina-arm32.apk is for older phones. Android asks once to allow installs from your browser. $SIGNED"

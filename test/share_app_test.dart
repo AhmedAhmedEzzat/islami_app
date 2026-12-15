@@ -4,8 +4,11 @@ import 'package:sakina/core/constants/app_links.dart';
 import 'package:sakina/l10n/gen/app_localizations.dart';
 
 void main() {
-  test('the download link is the releases page, newest build first', () {
-    expect(AppLinks.download, 'https://github.com/AhmedAhmedEzzat/islami_app/releases');
+  test('the download link is the shared test release, which the APK workflow refreshes', () {
+    expect(
+      AppLinks.download,
+      'https://github.com/AhmedAhmedEzzat/islami_app/releases/tag/sakina-test',
+    );
   });
 
   for (final code in ['en', 'ar']) {
