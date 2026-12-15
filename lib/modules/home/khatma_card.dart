@@ -324,7 +324,7 @@ class _StartSheetState extends State<_StartSheet> {
             if (_isRamadan) ...[
               const SizedBox(height: AppSpacing.xs),
               Text(
-                ramadanLater ? l10n.khatmaRamadanStarts(_day(context, ramadan!.start)) : l10n.khatmaRamadanEnds,
+                ramadanLater ? l10n.khatmaRamadanStarts(_day(context, ramadan.start)) : l10n.khatmaRamadanEnds,
                 style: context.texts.bodyMedium?.copyWith(color: context.colors.onSurfaceVariant),
               ),
             ],
