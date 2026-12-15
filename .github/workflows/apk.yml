@@ -19,8 +19,10 @@ on:
   push:
     branches: [master, 'claude/**']
 
+# A newer push to the same branch replaces an older build. A hand-run build
+# has its own group, so it never cancels the push build (and its check).
 concurrency:
-  group: apk-${{ github.ref }}
+  group: apk-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -42,6 +44,9 @@ jobs:
           distribution: temurin
           # Android lint in AGP 9 needs a Java 21 runtime (it calls List.removeLast).
           java-version: '21'
+          # Keeps Gradle's downloads between runs, so a build asks Maven
+          # Central for far less and is less likely to be turned away.
+          cache: gradle
 
       - uses: subosito/flutter-action@v2
         with:
@@ -74,12 +79,29 @@ jobs:
       # under half the size. arm64 fits almost every phone sold since 2017;
       # arm32 is for older and very cheap ones. Google Play gets the app
       # bundle and sends each phone only its own part.
+      # Maven Central sometimes refuses downloads for a moment ("429 Too Many
+      # Requests"), which fails the build through no fault of the code. Try
+      # up to three times, a minute apart, before failing.
       - name: Build APKs
-        run: flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64
+        run: |
+          for attempt in 1 2 3; do
+            if flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64; then
+              exit 0
+            fi
+            echo "Build attempt $attempt failed; retrying in 60 seconds."
+            sleep 60
+          done
+          exit 1
 
       - name: Build app bundle for Google Play
         if: env.HAS_UPLOAD_KEY == 'true'
-        run: flutter build appbundle --release
+        run: |
+          for attempt in 1 2 3; do
+            flutter build appbundle --release && exit 0
+            echo "Bundle attempt $attempt failed; retrying in 60 seconds."
+            sleep 60
+          done
+          exit 1
 
       - name: Name the files
         id: out
