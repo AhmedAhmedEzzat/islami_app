@@ -17,6 +17,6 @@
 
          This Theme is only used starting with V2 of Flutter's Android embedding. -->
     <style name="NormalTheme" parent="@android:style/Theme.Black.NoTitleBar">
-        <item name="android:windowBackground">#0F1B10</item>
+        <item name="android:windowBackground">#0C2A21</item>
     </style>
 </resources>

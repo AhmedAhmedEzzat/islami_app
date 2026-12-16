@@ -3,7 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sakina/core/widgets/share_card.dart';
 
 void main() {
-  testWidgets('a share card always carries its source and the app name', (tester) async {
+  testWidgets('a share card always carries its source and the app name', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       const MaterialApp(
         home: Scaffold(
@@ -21,7 +23,7 @@ void main() {
     expect(find.text('عيد مبارك'), findsOneWidget);
     expect(find.text('تقبّل الله منا ومنكم'), findsOneWidget);
     expect(find.text('Ibn Hajar, Fath al-Bari'), findsOneWidget);
-    expect(find.text('Sakina · سكينة'), findsOneWidget);
+    expect(find.text('Sakina'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

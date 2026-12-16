@@ -1,6 +1,8 @@
+# The images are drawn by tool/generate_brand_assets.py, straight into
+# android/ and ios/. These colours match what it uses.
 flutter_native_splash:
-  color: "#1B5E20"
-  color_dark: "#0F1B10"
+  color: "#16503F"
+  color_dark: "#0C2A21"
   image: assets/brand/splash.png
   image_dark: assets/brand/splash.png
   android: true
@@ -13,9 +15,9 @@ flutter_native_splash:
   # ignores android:windowBackground entirely, so it must be configured
   # separately or this device (API 34) still flashes white.
   android_12:
-    color: "#1B5E20"
-    color_dark: "#0F1B10"
+    color: "#16503F"
+    color_dark: "#0C2A21"
     image: assets/brand/splash_android12.png
     image_dark: assets/brand/splash_android12.png
-    icon_background_color: "#1B5E20"
-    icon_background_color_dark: "#0F1B10"
+    icon_background_color: "#2E8A70"
+    icon_background_color_dark: "#1F6B57"
