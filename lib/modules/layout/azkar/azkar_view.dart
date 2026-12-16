@@ -10,6 +10,7 @@ import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/l10n_ext.dart';
 import '../../../core/widgets/app_background.dart';
 import '../../../core/widgets/fitted_sheet.dart';
+import '../../../core/widgets/share_card.dart';
 import '../../../models/zikr_model.dart';
 import 'azkar_labels.dart';
 
@@ -197,6 +198,11 @@ class _AzkarViewState extends State<AzkarView> {
               title: Text(l10n.azkarShare),
               onTap: () => Navigator.pop(context, 'share'),
             ),
+            ListTile(
+              leading: const Icon(Icons.image_outlined),
+              title: Text(l10n.shareAsImage),
+              onTap: () => Navigator.pop(context, 'image'),
+            ),
           ],
         ),
       ),
@@ -214,7 +220,16 @@ class _AzkarViewState extends State<AzkarView> {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.copied)));
       case 'share':
         await SharePlus.instance.share(ShareParams(text: text));
+      case 'image':
+        await ShareCard.show(context, text: zikr.text, citation: _citation(zikr), fileName: 'sakina_dhikr');
     }
+  }
+
+  /// The chapter, where there is one, and the dhikr's place in Hisn al-Muslim.
+  String _citation(ZikrModel zikr) {
+    final title = _chapter!.title;
+    final reference = context.l10n.zikrReference(zikr.id);
+    return title.isEmpty ? reference : '$title · $reference';
   }
 
   String _shareText(ZikrModel zikr) {

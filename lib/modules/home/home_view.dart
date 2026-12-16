@@ -30,6 +30,7 @@ import '../../core/utils/prayer_labels.dart';
 import '../../core/services/khatma.dart';
 import '../../core/widgets/app_background.dart';
 import '../../core/widgets/fade_slide_in.dart';
+import '../../core/widgets/share_card.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../models/hadeth_data_model.dart';
 import '../../models/sura_data_model.dart';
@@ -298,7 +299,14 @@ class _HomeViewState extends State<HomeView> {
     if (ramadanDay != null) {
       return [
         const SizedBox(height: AppSpacing.md),
-        _RamadanCard(day: ramadanDay, result: result, now: _now),
+        _RamadanCard(day: ramadanDay, result: result, now: _now, hijriOffset: offset),
+      ];
+    }
+    final eid = IslamicCalendar.eidOn(_now, offset: offset);
+    if (eid != null) {
+      return [
+        const SizedBox(height: AppSpacing.md),
+        _EidCard(eid: eid),
       ];
     }
     if (!settings.prayerNotifications && !_remindersDismissed) {
@@ -543,11 +551,13 @@ class _RamadanCard extends StatelessWidget {
     required this.day,
     required this.result,
     required this.now,
+    required this.hijriOffset,
   });
 
   final int day;
   final PrayerTimesResult result;
   final DateTime now;
+  final int hijriOffset;
 
   @override
   Widget build(BuildContext context) {
@@ -601,7 +611,54 @@ class _RamadanCard extends StatelessWidget {
                 ),
               ),
             ],
+            TextButton.icon(
+              onPressed: () => ShareCard.show(
+                context,
+                heading: 'رمضان كريم',
+                text: 'تقبّل الله منا ومنكم الصيام والقيام',
+                translation: context.isArabic ? null : l10n.greetingRamadanTranslation,
+                citation: l10n.greetingRamadanCitation(IslamicCalendar.of(now, offset: hijriOffset).hYear),
+                fileName: 'sakina_ramadan',
+              ),
+              icon: const Icon(Icons.share_outlined),
+              label: Text(l10n.shareGreeting),
+              style: TextButton.styleFrom(foregroundColor: scheme.onSecondaryContainer),
+            ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// On the days of Eid, a greeting card ready to share.
+class _EidCard extends StatelessWidget {
+  const _EidCard({required this.eid});
+
+  final IslamicEvent eid;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final scheme = context.colors;
+    final name = eid == IslamicEvent.eidAdha ? l10n.eventEidAdha : l10n.eventEidFitr;
+    return Card(
+      color: scheme.secondaryContainer,
+      child: ListTile(
+        leading: Icon(Icons.celebration_outlined, color: scheme.onSecondaryContainer),
+        title: Text(l10n.eidMubarak, style: TextStyle(color: scheme.onSecondaryContainer)),
+        subtitle: Text(name, style: TextStyle(color: scheme.onSecondaryContainer)),
+        trailing: TextButton(
+          onPressed: () => ShareCard.show(
+            context,
+            heading: 'عيد مبارك',
+            text: 'تقبّل الله منا ومنكم',
+            translation: context.isArabic ? null : l10n.greetingEidTranslation,
+            citation: l10n.greetingEidCitation,
+            fileName: 'sakina_eid',
+          ),
+          style: TextButton.styleFrom(foregroundColor: scheme.onSecondaryContainer),
+          child: Text(l10n.shareGreeting),
         ),
       ),
     );

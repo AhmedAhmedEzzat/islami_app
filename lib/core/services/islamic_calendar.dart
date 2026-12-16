@@ -112,6 +112,15 @@ abstract final class IslamicCalendar {
     return night <= daysInMonth(h.hYear, 9) ? night : null;
   }
 
+  /// The Eid that [date] falls in: the first three days of Shawwal, or
+  /// the 10th to 13th of Dhul-Hijjah; null on other days.
+  static IslamicEvent? eidOn(DateTime date, {int offset = 0}) {
+    final h = of(date, offset: offset);
+    if (h.hMonth == 10 && h.hDay <= 3) return IslamicEvent.eidFitr;
+    if (h.hMonth == 12 && h.hDay >= 10 && h.hDay <= 13) return IslamicEvent.eidAdha;
+    return null;
+  }
+
   /// The first [days] days of Shawwal, just after Ramadan; with the Hijri
   /// year, so an offer put away once stays away until next year.
   static int? afterRamadanYear(DateTime date, {int offset = 0, int days = 15}) {

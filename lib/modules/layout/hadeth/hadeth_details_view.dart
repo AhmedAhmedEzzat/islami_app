@@ -7,6 +7,7 @@ import '../../../core/theme/app_tokens.dart';
 import '../../../core/services/hadeth_favourites.dart';
 import '../../../models/hadeth_data_model.dart';
 import '../../../core/utils/l10n_ext.dart';
+import '../../../core/widgets/share_card.dart';
 
 class HadethDetailsView extends StatelessWidget {
   const HadethDetailsView({super.key, required this.hadeth});
@@ -40,6 +41,21 @@ class HadethDetailsView extends StatelessWidget {
                 SnackBar(content: Text(context.l10n.copied)),
               );
             },
+          ),
+          IconButton(
+            tooltip: context.l10n.shareAsImage,
+            icon: const Icon(Icons.image_outlined),
+            onPressed: () => ShareCard.show(
+              context,
+              heading: hadeth.title,
+              text: hadeth.content.join('\n'),
+              citation: '${switch (hadeth.collection) {
+                HadethCollection.nawawi => context.l10n.nawawiSection,
+                HadethCollection.ibnRajab => context.l10n.ibnRajabSection,
+                HadethCollection.qudsi => context.l10n.qudsiSection,
+              }} · ${hadeth.numberInBook}',
+              fileName: 'sakina_hadith',
+            ),
           ),
           IconButton(
             tooltip: context.l10n.shareHadeth,
