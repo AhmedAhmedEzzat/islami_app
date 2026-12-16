@@ -29,6 +29,7 @@ import 'tab_navigator.dart';
 import 'time/time_view.dart';
 import 'widgets/now_playing_bar.dart';
 import '../../core/utils/l10n_ext.dart';
+import '../../core/widgets/beads_icon.dart';
 
 class LayoutView extends StatefulWidget {
   static const String routeName = '/layout';
@@ -362,8 +363,8 @@ class _LayoutViewState extends State<LayoutView>
                       label: context.l10n.tabPrayer,
                     ),
                     NavigationDestination(
-                      icon: const Icon(Icons.radio_button_checked_outlined),
-                      selectedIcon: const Icon(Icons.radio_button_checked),
+                      icon: const BeadsIcon(),
+                      selectedIcon: const BeadsIcon(filled: true),
                       label: context.l10n.tabAzkar,
                     ),
                     NavigationDestination(

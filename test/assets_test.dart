@@ -5,15 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sakina/core/constants/assets.dart';
 
 void main() {
-  const pictures = [
-    Assets.quranBackground,
-    Assets.hadethBackground,
-    Assets.tasbehBackground,
-    Assets.radioBackground,
-    Assets.timeBackground,
-    Assets.vectorRight,
-    Assets.vectorLeft,
-  ];
+  const pictures = [Assets.vectorRight, Assets.vectorLeft];
 
   test('every picture the app names ships with it', () {
     for (final path in pictures) {

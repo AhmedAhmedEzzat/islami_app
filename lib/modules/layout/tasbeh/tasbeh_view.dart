@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
-import '../../../core/constants/assets.dart';
 import '../../../core/constants/prefs_keys.dart';
 import '../../../core/services/shared_prefs_helper.dart';
 import '../../../core/theme/app_colors.dart';
@@ -345,11 +344,7 @@ class _TasbehViewState extends State<TasbehView> {
       ),
     );
     if (widget.embedded) return body;
-    return AppBackground(
-      ornament: Assets.tasbehBackground,
-      title: context.l10n.tasbehTitle,
-      child: body,
-    );
+    return AppBackground(title: context.l10n.tasbehTitle, child: body);
   }
 }
 

@@ -185,6 +185,8 @@ python3 tool/build_content_assets.py   # downloads into .content_cache/, writes 
 | Tafsir | Al-Muyassar and Al-Jalalayn, fetched on demand and cached, or saved in full from Settings |
 | Recitation | everyayah.com, streamed per verse |
 | Quran font | Amiri Quran (SIL OFL, `assets/fonts/OFL-AmiriQuran.txt`) |
+| Interface font | IBM Plex Sans Arabic, Regular, Medium and Bold (SIL OFL, `assets/fonts/OFL-IBMPlexSansArabic.txt`) |
+| Adhkar and hadith font | Amiri, Regular and Bold (SIL OFL, `assets/fonts/OFL-Amiri.txt`) |
 
 The script asserts the corpus shape before writing: 6,236 verses, 112 basmala
 prefixes removed, 30 juz, 240 hizb quarters and 15 sajdas.

@@ -248,13 +248,13 @@ class _Paper {
   static const _cream = _Paper(
     paper: Color(0xFFFFFBF0),
     ink: Color(0xFF1F1B14),
-    frame: Color(0xFF2E6B4A),
+    frame: Color(0xFF1F6B57),
     accent: Color(0xFF9A6B1F),
   );
   static const _white = _Paper(
     paper: Color(0xFFFFFFFF),
     ink: Color(0xFF141414),
-    frame: Color(0xFF2E6B4A),
+    frame: Color(0xFF1F6B57),
     accent: Color(0xFF9A6B1F),
   );
   static const _sepia = _Paper(
@@ -392,7 +392,7 @@ class MushafSheet extends StatelessWidget {
     final lastText = lines.lastWhere((l) => l.kind == MushafLineKind.text);
     final firstWord = layout.firstWord(page);
     final head = TextStyle(
-      fontFamily: 'Janna',
+      fontFamily: 'Plex',
       fontSize: 13,
       color: paper.frame,
       height: 1.2,
@@ -629,7 +629,7 @@ class _QuarterMark extends StatelessWidget {
     final hizb = (quarter - 1) ~/ 4 + 1;
     final part = const ['', '¼', '½', '¾'][(quarter - 1) % 4];
     final style = TextStyle(
-      fontFamily: 'Janna',
+      fontFamily: 'Plex',
       fontSize: 9,
       height: 1.1,
       color: paper.accent,
@@ -687,7 +687,7 @@ class _PageNumber extends StatelessWidget {
         ArabicText.digits(page),
         textDirection: TextDirection.rtl,
         style: TextStyle(
-          fontFamily: 'Janna',
+          fontFamily: 'Plex',
           fontSize: 13,
           fontWeight: FontWeight.w700,
           color: paper.frame,

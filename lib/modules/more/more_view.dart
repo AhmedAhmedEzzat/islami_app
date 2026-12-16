@@ -4,7 +4,6 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../core/constants/app_links.dart';
-import '../../core/constants/assets.dart';
 import '../../core/services/prayer_times_service.dart';
 import '../../core/services/review_prompt.dart';
 import '../../core/theme/app_colors.dart';
@@ -41,16 +40,8 @@ class MoreView extends StatelessWidget {
     );
 
     final tiles = <(IconData, String, VoidCallback)>[
-      (
-        Icons.flag_outlined,
-        l10n.khatmaTitle,
-        () => push(const KhatmaView()),
-      ),
-      (
-        Icons.task_alt,
-        l10n.deedsTitle,
-        () => push(const DailyDeedsView()),
-      ),
+      (Icons.flag_outlined, l10n.khatmaTitle, () => push(const KhatmaView())),
+      (Icons.task_alt, l10n.deedsTitle, () => push(const DailyDeedsView())),
       (
         Icons.format_quote_outlined,
         l10n.hadethTitle,
@@ -86,11 +77,7 @@ class MoreView extends StatelessWidget {
         l10n.prayerTracker,
         () => push(const TrackerView()),
       ),
-      (
-        Icons.psychology_outlined,
-        l10n.hifzTitle,
-        () => push(const HifzView()),
-      ),
+      (Icons.psychology_outlined, l10n.hifzTitle, () => push(const HifzView())),
       (
         Icons.headphones_outlined,
         l10n.listenTitle,
@@ -99,7 +86,6 @@ class MoreView extends StatelessWidget {
     ];
 
     return AppBackground(
-      ornament: Assets.radioBackground,
       title: l10n.tabMore,
       child: ListView(
         padding: const EdgeInsets.fromLTRB(

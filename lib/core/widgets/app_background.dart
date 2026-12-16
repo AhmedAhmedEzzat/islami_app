@@ -4,24 +4,16 @@ import '../theme/app_colors.dart';
 import '../theme/app_tokens.dart';
 import '../../core/utils/l10n_ext.dart';
 
-/// Page shell for the five main tabs.
-///
-/// The app ships large decorative photographs which used to be painted
-/// full-bleed behind every screen. That is the main reason it read as a demo,
-/// and in light mode it made body text unreadable. Here the artwork is reduced
-/// to a bounded ornament across the top, faded by brightness and covered by a
-/// scrim that fades into the surface colour, so text never sits on a photo.
+/// Page shell for the main tabs: the page colour and one header style, the
+/// title at the start with any actions at the end. No photographs: plain
+/// surfaces keep text readable and the screens calm.
 class AppBackground extends StatelessWidget {
   const AppBackground({
     super.key,
     required this.child,
-    this.ornament,
     this.title,
     this.actions,
   });
-
-  /// Decorative asset painted behind the header area only.
-  final String? ornament;
 
   /// Rendered as the page heading in the themed text style.
   final String? title;
@@ -32,74 +24,44 @@ class AppBackground extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = context.colors;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     // Material rather than a plain coloured Container: ListTile and InkWell
     // paint their ripples on the nearest Material ancestor, and a ColoredBox
     // in between hides them (Flutter asserts on exactly this).
     return Material(
       color: scheme.surface,
-      child: Stack(
-        children: [
-          if (ornament != null)
-            SizedBox(
-              height: AppOrnament.height,
-              width: double.infinity,
-              child: ShaderMask(
-                // Fades the artwork out towards the content, so there is never
-                // a hard edge where the photo stops.
-                shaderCallback: (rect) => LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [Colors.black, Colors.black.withValues(alpha: 0)],
-                ).createShader(rect),
-                blendMode: BlendMode.dstIn,
-                child: Opacity(
-                  opacity: isDark
-                      ? AppOrnament.darkOpacity
-                      : AppOrnament.lightOpacity,
-                  child: Image.asset(
-                    ornament!,
-                    fit: BoxFit.cover,
-                    excludeFromSemantics: true,
-                  ),
+      child: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (title != null)
+              Padding(
+                padding: const EdgeInsetsDirectional.fromSTEB(
+                  AppSpacing.lg,
+                  AppSpacing.md,
+                  AppSpacing.sm,
+                  AppSpacing.sm,
+                ),
+                child: Row(
+                  children: [
+                    // The same screen can be a tab root or a pushed page;
+                    // only the pushed one needs a way back.
+                    if (ModalRoute.of(context)?.canPop ?? false)
+                      const BackButton(),
+                    Expanded(
+                      child: Text(
+                        title!,
+                        style: Theme.of(context).textTheme.headlineSmall
+                            ?.copyWith(color: scheme.onSurface),
+                      ),
+                    ),
+                    ...?actions,
+                  ],
                 ),
               ),
-            ),
-          SafeArea(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (title != null)
-                  Padding(
-                    padding: const EdgeInsetsDirectional.fromSTEB(
-                      AppSpacing.lg,
-                      AppSpacing.md,
-                      AppSpacing.sm,
-                      AppSpacing.sm,
-                    ),
-                    child: Row(
-                      children: [
-                        // The same screen can be a tab root or a pushed page;
-                        // only the pushed one needs a way back.
-                        if (ModalRoute.of(context)?.canPop ?? false)
-                          const BackButton(),
-                        Expanded(
-                          child: Text(
-                            title!,
-                            style: Theme.of(context).textTheme.headlineSmall
-                                ?.copyWith(color: scheme.onSurface),
-                          ),
-                        ),
-                        ...?actions,
-                      ],
-                    ),
-                  ),
-                Expanded(child: child),
-              ],
-            ),
-          ),
-        ],
+            Expanded(child: child),
+          ],
+        ),
       ),
     );
   }
@@ -141,7 +103,10 @@ class AppStateMessage extends StatelessWidget {
             ),
             if (onRetry != null) ...[
               const SizedBox(height: AppSpacing.lg),
-              FilledButton.tonal(onPressed: onRetry, child: Text(retryLabel ?? context.l10n.tryAgain)),
+              FilledButton.tonal(
+                onPressed: onRetry,
+                child: Text(retryLabel ?? context.l10n.tryAgain),
+              ),
             ],
           ],
         ),

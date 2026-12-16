@@ -6,6 +6,7 @@ import '../../../core/services/azkar_favourites.dart';
 import '../../../core/services/azkar_progress.dart';
 import '../../../core/services/azkar_service.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/l10n_ext.dart';
 import '../../../core/widgets/app_background.dart';
@@ -19,7 +20,11 @@ import 'azkar_labels.dart';
 /// Counts are kept until the chapter is due again (see [AzkarProgress]), so
 /// leaving the page midway does not lose them.
 class AzkarView extends StatefulWidget {
-  const AzkarView({super.key, required this.chapterId, this.clock = DateTime.now});
+  const AzkarView({
+    super.key,
+    required this.chapterId,
+    this.clock = DateTime.now,
+  });
 
   final int chapterId;
 
@@ -105,8 +110,14 @@ class _AzkarViewState extends State<AzkarView> {
       builder: (context) => AlertDialog(
         content: Text(context.l10n.azkarResetConfirm),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(context.l10n.cancel)),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(context.l10n.reset)),
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(context.l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(context.l10n.reset),
+          ),
         ],
       ),
     );
@@ -119,7 +130,8 @@ class _AzkarViewState extends State<AzkarView> {
     AzkarProgress.clear(chapter.id);
   }
 
-  void _persist() => AzkarProgress.save(_chapter!.id, _openedAt, Map.of(_remaining));
+  void _persist() =>
+      AzkarProgress.save(_chapter!.id, _openedAt, Map.of(_remaining));
 
   void _tap(int index) {
     final chapter = _chapter!;
@@ -180,12 +192,8 @@ class _AzkarViewState extends State<AzkarView> {
               onTap: () => Navigator.pop(context, 'undo'),
             ),
             ListTile(
-              leading: Icon(
-                favourite ? Icons.favorite : Icons.favorite_border,
-              ),
-              title: Text(
-                favourite ? l10n.removeFavourite : l10n.addFavourite,
-              ),
+              leading: Icon(favourite ? Icons.favorite : Icons.favorite_border),
+              title: Text(favourite ? l10n.removeFavourite : l10n.addFavourite),
               onTap: () => Navigator.pop(context, 'favourite'),
             ),
             ListTile(
@@ -217,11 +225,17 @@ class _AzkarViewState extends State<AzkarView> {
       case 'copy':
         await Clipboard.setData(ClipboardData(text: text));
         if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.copied)));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(l10n.copied)));
       case 'share':
         await SharePlus.instance.share(ShareParams(text: text));
       case 'image':
-        await ShareCard.show(context, text: zikr.text, citation: _citation(zikr), fileName: 'sakina_dhikr');
+        await ShareCard.show(
+          context,
+          text: zikr.text,
+          citation: _citation(zikr),
+          fileName: 'sakina_dhikr',
+        );
     }
   }
 
@@ -247,12 +261,20 @@ class _AzkarViewState extends State<AzkarView> {
         builder: (context, setSheet) => SafeArea(
           top: false,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.lg),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              0,
+              AppSpacing.lg,
+              AppSpacing.lg,
+            ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(context.l10n.azkarTextSize, style: context.texts.titleMedium),
+                Text(
+                  context.l10n.azkarTextSize,
+                  style: context.texts.titleMedium,
+                ),
                 const SizedBox(height: AppSpacing.md),
                 Text(
                   'سُبْحَانَ اللَّهِ وَبِحَمْدِهِ',
@@ -297,7 +319,9 @@ class _AzkarViewState extends State<AzkarView> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(chapter == null ? l10n.hisnTitle : azkarTitle(context, chapter)),
+        title: Text(
+          chapter == null ? l10n.hisnTitle : azkarTitle(context, chapter),
+        ),
         actions: [
           IconButton(
             tooltip: l10n.azkarTextSize,
@@ -315,11 +339,15 @@ class _AzkarViewState extends State<AzkarView> {
             : PreferredSize(
                 preferredSize: const Size.fromHeight(4),
                 child: Semantics(
-                  label: l10n.azkarChapterProgress(_doneCount, chapter.items.length),
+                  label: l10n.azkarChapterProgress(
+                    _doneCount,
+                    chapter.items.length,
+                  ),
                   child: TweenAnimationBuilder<double>(
                     tween: Tween(end: _doneCount / chapter.items.length),
                     duration: AppDurations.normal,
-                    builder: (context, v, _) => LinearProgressIndicator(value: v),
+                    builder: (context, v, _) =>
+                        LinearProgressIndicator(value: v),
                   ),
                 ),
               ),
@@ -358,7 +386,9 @@ class _AzkarViewState extends State<AzkarView> {
           if (i == 0) {
             final morning = AzkarProgress.isMorning(_openedAt);
             return _SessionBanner(
-              icon: morning ? Icons.wb_sunny_outlined : Icons.nights_stay_outlined,
+              icon: morning
+                  ? Icons.wb_sunny_outlined
+                  : Icons.nights_stay_outlined,
               text: morning ? l10n.azkarMorningNow : l10n.azkarEveningNow,
             );
           }
@@ -407,7 +437,7 @@ class _AzkarViewState extends State<AzkarView> {
 }
 
 TextStyle? _zikrStyle(BuildContext context, double scale) =>
-    context.texts.bodyLarge?.copyWith(height: 1.9, fontSize: 17 * scale);
+    AppTheme.reading(context, size: 18 * scale);
 
 class _SessionBanner extends StatelessWidget {
   const _SessionBanner({required this.icon, required this.text});
@@ -423,7 +453,10 @@ class _SessionBanner extends StatelessWidget {
         Icon(icon, size: 18, color: scheme.primary),
         const SizedBox(width: AppSpacing.sm),
         Expanded(
-          child: Text(text, style: context.texts.labelLarge?.copyWith(color: scheme.primary)),
+          child: Text(
+            text,
+            style: context.texts.labelLarge?.copyWith(color: scheme.primary),
+          ),
         ),
       ],
     );
@@ -456,7 +489,9 @@ class _ZikrCard extends StatelessWidget {
       duration: AppDurations.normal,
       opacity: done ? 0.6 : 1,
       child: Card(
-        color: done ? scheme.surfaceContainerHighest : scheme.surfaceContainerLow,
+        color: done
+            ? scheme.surfaceContainerHighest
+            : scheme.surfaceContainerLow,
         child: Semantics(
           hint: l10n.azkarCardHint,
           child: InkWell(
@@ -464,7 +499,12 @@ class _ZikrCard extends StatelessWidget {
             onTap: onTap,
             onLongPress: onMore,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.lg, AppSpacing.lg, AppSpacing.sm),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                AppSpacing.lg,
+                AppSpacing.lg,
+                AppSpacing.sm,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -480,7 +520,9 @@ class _ZikrCard extends StatelessWidget {
                   Text(
                     l10n.zikrReference(zikr.id),
                     key: AzkarView.referenceKey(zikr.id),
-                    style: context.texts.labelSmall?.copyWith(color: scheme.onSurfaceVariant),
+                    style: context.texts.labelSmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
                   ),
                   const SizedBox(height: AppSpacing.xs),
                   Row(
@@ -499,7 +541,8 @@ class _ZikrCard extends StatelessWidget {
                           alignment: AlignmentDirectional.centerEnd,
                           child: AnimatedSwitcher(
                             duration: AppDurations.fast,
-                            transitionBuilder: (child, a) => ScaleTransition(scale: a, child: child),
+                            transitionBuilder: (child, a) =>
+                                ScaleTransition(scale: a, child: child),
                             child: _Counter(
                               key: ValueKey(remaining),
                               zikr: zikr,
@@ -538,17 +581,21 @@ class _Counter extends StatelessWidget {
       avatar: done
           ? Icon(Icons.check_circle, size: 18, color: scheme.primary)
           : total > 1
-              ? SizedBox.square(
-                  dimension: 18,
-                  child: CircularProgressIndicator(
-                    value: (total - remaining) / total,
-                    strokeWidth: 2.5,
-                    backgroundColor: scheme.onSecondaryContainer.withValues(alpha: 0.15),
-                  ),
-                )
-              : const Icon(Icons.touch_app_outlined, size: 18),
+          ? SizedBox.square(
+              dimension: 18,
+              child: CircularProgressIndicator(
+                value: (total - remaining) / total,
+                strokeWidth: 2.5,
+                backgroundColor: scheme.onSecondaryContainer.withValues(
+                  alpha: 0.15,
+                ),
+              ),
+            )
+          : const Icon(Icons.touch_app_outlined, size: 18),
       label: Text(done ? l10n.azkarDone : l10n.azkarRemaining(remaining)),
-      backgroundColor: done ? scheme.primaryContainer : scheme.secondaryContainer,
+      backgroundColor: done
+          ? scheme.primaryContainer
+          : scheme.secondaryContainer,
     );
   }
 }

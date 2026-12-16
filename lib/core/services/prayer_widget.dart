@@ -10,6 +10,7 @@ import 'prayer_config.dart';
 import 'prayer_notification_service.dart';
 import 'prayer_times_service.dart';
 import 'shared_prefs_helper.dart';
+import '../utils/app_format.dart';
 
 /// Feeds the Android home screen widget (PrayerWidget.kt).
 ///
@@ -35,7 +36,9 @@ abstract final class PrayerWidget {
     final today = DateTime(now.year, now.month, now.day);
     return {
       'rtl': l10n.localeName == 'ar',
-      'place': location.isFallback ? l10n.defaultLocation : (location.name ?? ''),
+      'place': location.isFallback
+          ? l10n.defaultLocation
+          : (location.name ?? ''),
       'next': l10n.widgetNextPrayer,
       'stale': l10n.widgetStale,
       'prayers': [
@@ -49,7 +52,10 @@ abstract final class PrayerWidget {
               {
                 't': e.time.millisecondsSinceEpoch,
                 'n': PrayerNotificationService.labelFor(l10n, e.prayer),
-                's': format.format(e.time),
+                // Arabic-Indic digits in Arabic, as everywhere in the app.
+                's': l10n.localeName == 'ar'
+                    ? AppFormat.arabicIndic(format.format(e.time))
+                    : format.format(e.time),
                 'd': DateFormat('yyyy-MM-dd').format(e.time),
               },
       ],
@@ -57,7 +63,10 @@ abstract final class PrayerWidget {
   }
 
   /// Saves the times for the widget and asks it to redraw.
-  static Future<void> update({required PrayerConfig config, required Locale locale}) async {
+  static Future<void> update({
+    required PrayerConfig config,
+    required Locale locale,
+  }) async {
     if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
     final json = data(
       location: PrayerTimesService.currentLocation(),
@@ -65,7 +74,10 @@ abstract final class PrayerWidget {
       now: DateTime.now(),
       locale: locale,
     );
-    await LocalStorageServices.setString(PrefsKeys.widgetPrayers, jsonEncode(json));
+    await LocalStorageServices.setString(
+      PrefsKeys.widgetPrayers,
+      jsonEncode(json),
+    );
     try {
       await _channel.invokeMethod<void>('update');
     } on MissingPluginException {
