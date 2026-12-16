@@ -5,6 +5,7 @@ import 'package:intl/intl.dart' hide TextDirection;
 import '../../../core/services/prayer_times_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_tokens.dart';
+import '../../../core/widgets/live_clock.dart';
 import '../../../core/utils/l10n_ext.dart';
 import '../../../core/utils/prayer_labels.dart';
 
@@ -48,8 +49,10 @@ class NextPrayerCard extends StatelessWidget {
       orElse: () => result.prayers.first,
     );
     final span = next.time.difference(before.time).inSeconds;
-    final done = now.difference(before.time).inSeconds;
-    final progress = span <= 0 ? 0.0 : (done / span).clamp(0.0, 1.0);
+    double progressAt(DateTime now) {
+      final done = now.difference(before.time).inSeconds;
+      return span <= 0 ? 0.0 : (done / span).clamp(0.0, 1.0);
+    }
 
     return Card(
       color: scheme.primaryContainer,
@@ -102,13 +105,17 @@ class NextPrayerCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: AppSpacing.md),
-                  Text(
-                    formatCountdown(next.time.difference(now)),
-                    // Latin digits keep the countdown steady as it ticks.
-                    textDirection: TextDirection.ltr,
-                    style: context.texts.titleLarge?.copyWith(
-                      color: scheme.onPrimaryContainer,
-                      fontFeatures: const [FontFeature.tabularFigures()],
+                  // Only the countdown and the bar below tick each second.
+                  LiveClock(
+                    now: now,
+                    builder: (context, now) => Text(
+                      formatCountdown(next.time.difference(now)),
+                      // Latin digits keep the countdown steady as it ticks.
+                      textDirection: TextDirection.ltr,
+                      style: context.texts.titleLarge?.copyWith(
+                        color: scheme.onPrimaryContainer,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
                     ),
                   ),
                 ],
@@ -116,13 +123,16 @@ class NextPrayerCard extends StatelessWidget {
               const SizedBox(height: AppSpacing.md),
               ClipRRect(
                 borderRadius: AppRadius.pillRadius,
-                child: LinearProgressIndicator(
-                  value: progress,
-                  minHeight: 6,
-                  backgroundColor: scheme.onPrimaryContainer.withValues(
-                    alpha: 0.15,
+                child: LiveClock(
+                  now: now,
+                  builder: (context, now) => LinearProgressIndicator(
+                    value: progressAt(now),
+                    minHeight: 6,
+                    backgroundColor: scheme.onPrimaryContainer.withValues(
+                      alpha: 0.15,
+                    ),
+                    color: scheme.onPrimaryContainer,
                   ),
-                  color: scheme.onPrimaryContainer,
                 ),
               ),
               if (footer != null) ...[
