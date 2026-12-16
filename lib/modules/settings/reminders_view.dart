@@ -138,6 +138,7 @@ class RemindersView extends StatelessWidget {
                     (SunnahAlert.jumuah, Icons.mosque_outlined, l10n.jumuahSetting, l10n.jumuahSubtitle),
                     (SunnahAlert.duha, Icons.wb_sunny_outlined, l10n.duhaSetting, l10n.duhaSubtitle),
                     (SunnahAlert.qiyam, Icons.nightlight_outlined, l10n.qiyamSetting, l10n.qiyamSubtitle),
+                    (SunnahAlert.lastTenNights, Icons.nights_stay_outlined, l10n.lastTenSetting, l10n.lastTenSubtitle),
                   ])
                     SwitchListTile(
                       value: state.sunnahAlerts.contains(alert),

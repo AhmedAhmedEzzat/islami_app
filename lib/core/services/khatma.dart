@@ -27,6 +27,10 @@ class KhatmaPlan {
 
   bool get isComplete => furthest >= pages;
 
+  /// Whether the plan begins on a later day, as a Ramadan khatma set up
+  /// before Ramadan does.
+  bool startsLater(DateTime now) => DateTime(now.year, now.month, now.day).isBefore(start);
+
   /// 0-based day of the plan for [now], from 0 to [days] - 1.
   int dayIndex(DateTime now) {
     final today = DateTime(now.year, now.month, now.day);
@@ -108,10 +112,15 @@ abstract final class Khatma {
     await LocalStorageServices.setString(PrefsKeys.khatma, plan == null ? '' : jsonEncode(plan.toJson()));
   }
 
-  static Future<void> start(int days, {DateTime? now}) {
-    final n = now ?? DateTime.now();
+  /// Starts a plan of [days] days, from today or from [startOn].
+  static Future<void> start(int days, {DateTime? now, DateTime? startOn}) {
+    final n = startOn ?? now ?? DateTime.now();
     return _save(KhatmaPlan(start: DateTime(n.year, n.month, n.day), days: days));
   }
+
+  /// One page a day: the whole mushaf at an easy pace, as offered after
+  /// Ramadan.
+  static const int onePageADay = KhatmaPlan.pages;
 
   static Future<void> stop() => _save(null);
 

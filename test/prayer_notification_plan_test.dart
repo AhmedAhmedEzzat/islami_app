@@ -4,6 +4,7 @@ import 'package:adhan/adhan.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sakina/core/constants/muezzins.dart';
 import 'package:sakina/core/services/hadeth_service.dart';
+import 'package:sakina/core/services/islamic_calendar.dart';
 import 'package:sakina/core/services/prayer_config.dart';
 import 'package:sakina/core/services/prayer_notification_service.dart';
 import 'package:sakina/core/services/prayer_times_service.dart';
@@ -323,6 +324,49 @@ void main() {
     });
   });
 
+  group('Ramadan', () {
+    final first = IslamicCalendar.toGregorian(1448, 9, 1);
+    DateTime ramadan(int n) => DateTime(first.year, first.month, first.day + n - 1);
+
+    test('the last ten nights come an hour after Isha, from the evening of the 20th', () {
+      final now = ramadan(15);
+      final plan = PrayerNotificationService.plan(coordinates: place, now: now, sunnah: {SunnahAlert.lastTenNights});
+      final nights = ofKind(plan, AlertKind.lastTenNights).toList();
+      expect(nights, isNotEmpty);
+      for (final a in nights) {
+        final eve = DateTime(a.time.year, a.time.month, a.time.day);
+        expect(IslamicCalendar.lastTenNight(eve), isNotNull, reason: '$eve');
+        final isha = PrayerTimesService.computeFor(coordinates: place, date: eve, config: const PrayerConfig())
+            .entry(PrayerName.isha)
+            .time;
+        expect(a.time, isha.add(PrayerNotificationService.lastTenAfterIsha));
+      }
+      final firstNight = nights.first.time;
+      expect(DateTime(firstNight.year, firstNight.month, firstNight.day), ramadan(20));
+      expect(ofKind(PrayerNotificationService.plan(coordinates: place, now: now), AlertKind.lastTenNights), isEmpty);
+    });
+
+    test('a khatma that starts later is not reminded before its first day', () {
+      final now = ramadan(-5);
+      final plan = PrayerNotificationService.plan(coordinates: place, now: now, khatma: true, khatmaFrom: first);
+      final khatma = ofKind(plan, AlertKind.khatma).toList();
+      expect(khatma, isNotEmpty);
+      expect(khatma.every((a) => !a.time.isBefore(first)), isTrue);
+    });
+
+    test('a daily limit keeps the last-ten-nights reminder over the others', () {
+      final plan = PrayerNotificationService.plan(
+        coordinates: place,
+        now: ramadan(20),
+        sunnah: SunnahAlert.values.toSet(),
+        adhkar: true,
+        dhikrHours: 2,
+        dailyLimit: 3,
+      );
+      expect(ofKind(plan, AlertKind.lastTenNights), isNotEmpty);
+    });
+  });
+
   group('daily limit and pause today', () {
     List<ScheduledAlert> busy(DateTime now, {int limit = 0, DateTime? paused}) =>
         PrayerNotificationService.plan(
@@ -484,7 +528,7 @@ void main() {
         for (final sound in PrayerSound.values) {
           expect(
             channel(kind, PrayerName.fajr, sound),
-            kind == AlertKind.dhikr || kind == AlertKind.dailyHadith
+            {AlertKind.dhikr, AlertKind.dailyHadith, AlertKind.lastTenNights}.contains(kind)
                 ? PrayerNotificationService.dhikrChannel
                 : PrayerNotificationService.standardChannel,
           );

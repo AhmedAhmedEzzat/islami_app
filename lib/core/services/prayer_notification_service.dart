@@ -63,10 +63,14 @@ enum AlertKind {
 
   /// The hadith of the day, at [PrayerNotificationService.dailyHadithHour].
   dailyHadith,
+
+  /// Each of Ramadan's last ten nights, [lastTenAfterIsha] after Isha; the
+  /// odd ones mention Laylat al-Qadr.
+  lastTenNights,
 }
 
 /// Optional reminders of sunnah acts, each with its own switch.
-enum SunnahAlert { duha, qiyam, jumuah }
+enum SunnahAlert { duha, qiyam, jumuah, lastTenNights }
 
 /// The fasting reminders a user can turn on, each with its own switch.
 enum FastingAlert { mondayThursday, whiteDays, ramadan, arafahAshura }
@@ -267,6 +271,7 @@ abstract final class PrayerNotificationService {
   ///             3 the qiyam of the night already under way, on day 0)
   ///   dhikr     8000 + day * 20 + slot
   ///   hadith    9000 + day
+  ///   the last ten nights of Ramadan 10000 + day
   static const int _reminderBase = 2000;
   static const int _kahfBase = 3000;
   static const int _fastingBase = 4000;
@@ -276,6 +281,10 @@ abstract final class PrayerNotificationService {
   static const int _dhikrBase = 8000;
   static const int _dhikrSlots = 20;
   static const int _hadithBase = 9000;
+  static const int _lastTenBase = 10000;
+
+  /// The last-ten-nights reminder comes after Isha, once the khatma's has.
+  static const Duration lastTenAfterIsha = Duration(hours: 1);
 
   /// The hadith of the day arrives late in the morning, clear of Fajr and
   /// well before Dhuhr in most places and seasons.
@@ -359,6 +368,7 @@ abstract final class PrayerNotificationService {
     bool dailyHadith = false,
     int dailyLimit = 0,
     DateTime? pausedDay,
+    DateTime? khatmaFrom,
   }) {
     final result = <ScheduledAlert>[];
     final today = DateTime(now.year, now.month, now.day);
@@ -466,10 +476,19 @@ abstract final class PrayerNotificationService {
         }
       }
 
-      if (khatma) {
+      // A khatma set up before Ramadan has nothing to remind of until it starts.
+      if (khatma && (khatmaFrom == null || !date.isBefore(khatmaFrom))) {
         final time = times.entry(PrayerName.isha).time.add(khatmaAfterIsha);
         if (time.isAfter(from)) {
           result.add(ScheduledAlert(_khatmaBase + day, AlertKind.khatma, null, time));
+        }
+      }
+
+      if (sunnah.contains(SunnahAlert.lastTenNights) &&
+          IslamicCalendar.lastTenNight(date, offset: hijriOffset) != null) {
+        final time = times.entry(PrayerName.isha).time.add(lastTenAfterIsha);
+        if (time.isAfter(from)) {
+          result.add(ScheduledAlert(_lastTenBase + day, AlertKind.lastTenNights, null, time));
         }
       }
 
@@ -495,6 +514,7 @@ abstract final class PrayerNotificationService {
   /// The reminders that can be paused for a day or capped. The adhan, the
   /// heads-up before it and the fasting alerts are never touched.
   static const Set<AlertKind> optionalKinds = {
+    AlertKind.lastTenNights,
     AlertKind.jumuah,
     AlertKind.kahf,
     AlertKind.morningAdhkar,
@@ -509,6 +529,7 @@ abstract final class PrayerNotificationService {
   /// Which optional reminders a day keeps when there are more than the
   /// limit: the weekly ones first, the frequent dhikr last.
   static const List<AlertKind> _keepFirst = [
+    AlertKind.lastTenNights,
     AlertKind.jumuah,
     AlertKind.kahf,
     AlertKind.morningAdhkar,
@@ -587,13 +608,17 @@ abstract final class PrayerNotificationService {
   /// [channelFor] and then what to fall back to, in order, when a recording
   /// is missing: the muezzin's own adhan for Fajr, then the default adhan,
   /// and finally the phone's notification sound.
+  /// Kinds that carry a few lines to read, on the quieter dhikr channel and
+  /// unfolded to show them all.
+  static const Set<AlertKind> _quiet = {AlertKind.dhikr, AlertKind.dailyHadith, AlertKind.lastTenNights};
+
   static List<String> channelsFor(
     AlertKind kind,
     PrayerName? prayer,
     PrayerSound sound, [
     Muezzin muezzin = Muezzins.standard,
   ]) {
-    if (kind == AlertKind.dhikr || kind == AlertKind.dailyHadith) return [dhikrChannel];
+    if (_quiet.contains(kind)) return [dhikrChannel];
     if (kind != AlertKind.prayer) return [standardChannel];
     return switch (sound) {
       PrayerSound.adhan => [
@@ -659,6 +684,7 @@ abstract final class PrayerNotificationService {
     bool dailyHadith = false,
     int dailyLimit = 0,
     DateTime? pausedDay,
+    DateTime? khatmaFrom,
     bool Function()? superseded,
   }) async {
     if (kIsWeb) return;
@@ -692,6 +718,7 @@ abstract final class PrayerNotificationService {
       dailyHadith: dailyHadith,
       dailyLimit: dailyLimit,
       pausedDay: pausedDay,
+      khatmaFrom: khatmaFrom,
     );
     // Each day's notification carries that day's hadith, the one Home shows.
     final ahadeth = dailyHadith ? await HadethService.loadAll() : const <HadethDataModel>[];
@@ -731,6 +758,7 @@ abstract final class PrayerNotificationService {
           l10n.dhikrTitle,
           l10n.localeName == 'ar' ? dhikrFor(alert.id).$1 : '${dhikrFor(alert.id).$1}\n${dhikrFor(alert.id).$2}',
         ),
+        AlertKind.lastTenNights => _lastTenText(l10n, alert.time, hijriOffset),
         AlertKind.dailyHadith => (
           l10n.hadethOfTheDay,
           hadithBody(HadethService.ofDay(ahadeth, alert.time), arabic: l10n.localeName == 'ar') ??
@@ -741,7 +769,7 @@ abstract final class PrayerNotificationService {
         id: alert.id,
         scheduledDate: tz.TZDateTime.from(alert.time, tz.local),
         // A dhikr runs to several lines, so it unfolds to show them all.
-        notificationDetails: alert.kind == AlertKind.dhikr || alert.kind == AlertKind.dailyHadith
+        notificationDetails: _quiet.contains(alert.kind)
             ? _dhikrDetails(l10n, body)
             : details[channel]!,
         // Exact when the user has allowed it; otherwise Android batches the
@@ -808,6 +836,16 @@ abstract final class PrayerNotificationService {
   static const int _testId = 999;
 
   static AppLocalizations _l10n(Locale locale) => l10nFor(locale);
+
+  /// The title and body for one of the last ten nights. The odd ones carry
+  /// the du'a the Prophet ﷺ taught Aisha for Laylat al-Qadr (Tirmidhi 3513).
+  static (String, String) _lastTenText(AppLocalizations l10n, DateTime time, int hijriOffset) {
+    final night = IslamicCalendar.lastTenNight(time, offset: hijriOffset) ?? 21;
+    return (
+      l10n.lastTenTitle(night),
+      night.isOdd ? l10n.lastTenOddBody : l10n.lastTenBody,
+    );
+  }
 
   /// The app's strings in [locale], or English if it has none.
   static AppLocalizations l10nFor(Locale locale) => lookupAppLocalizations(

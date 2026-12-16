@@ -1,6 +1,8 @@
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/widgets/fitted_sheet.dart';
+import '../../core/services/islamic_calendar.dart';
 import '../../core/services/khatma.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_tokens.dart';
@@ -8,10 +10,16 @@ import '../../core/utils/l10n_ext.dart';
 
 /// The reader's khatma on the Home screen: today's portion and overall
 /// progress, or an invitation to start one.
+///
+/// Near and during Ramadan the invitation offers a khatma that ends with the
+/// month; in the first days after it, a page a day.
 class KhatmaCard extends StatelessWidget {
-  const KhatmaCard({super.key, required this.now, required this.onOpenPage});
+  const KhatmaCard({super.key, required this.now, required this.onOpenPage, this.hijriOffset = 0});
 
   final DateTime now;
+
+  /// The user's Hijri date adjustment, for the Ramadan offers.
+  final int hijriOffset;
 
   /// Opens the mushaf at a 1-based page.
   final ValueChanged<int> onOpenPage;
@@ -21,38 +29,82 @@ class KhatmaCard extends StatelessWidget {
     return ValueListenableBuilder<KhatmaPlan?>(
       valueListenable: Khatma.notifier,
       builder: (context, plan, _) {
-        if (plan == null) return _Invite(onStart: () => showStartSheet(context));
+        void start() => showStartSheet(context, now: now, hijriOffset: hijriOffset);
+        if (plan == null) {
+          return _Invite(
+            now: now,
+            ramadan: IslamicCalendar.ramadanKhatma(now, offset: hijriOffset),
+            afterRamadan: afterRamadan(now, hijriOffset),
+            onStart: start,
+          );
+        }
         return plan.isComplete
-            ? _Complete(onRestart: () => showStartSheet(context))
+            ? _Complete(onRestart: start, pageADay: afterRamadan(now, hijriOffset))
             : _Progress(plan: plan, now: now, onOpenPage: onOpenPage);
       },
     );
   }
 
-  /// Asks how many days to finish in, and starts the plan.
-  static Future<void> showStartSheet(BuildContext context) async {
-    final days = await showFittedSheet<int>(
+  /// The first days of Shawwal, when a gentle plan is offered after Ramadan.
+  static bool afterRamadan(DateTime now, int hijriOffset) =>
+      IslamicCalendar.afterRamadanYear(now, offset: hijriOffset) != null;
+
+  /// Whether the card has a seasonal offer to show even when Home would
+  /// otherwise show the sura last read.
+  static bool hasSeasonalOffer(DateTime now, int hijriOffset) =>
+      IslamicCalendar.ramadanKhatma(now, offset: hijriOffset) != null || afterRamadan(now, hijriOffset);
+
+  /// Asks how many days to finish in, and starts the plan. Near Ramadan the
+  /// sheet offers a Ramadan khatma first; after it, a page a day.
+  static Future<void> showStartSheet(BuildContext context, {DateTime? now, int hijriOffset = 0}) async {
+    final today = now ?? DateTime.now();
+    final choice = await showFittedSheet<_Choice>(
       context,
-      builder: (_) => const _StartSheet(),
+      builder: (_) => _StartSheet(
+        now: today,
+        ramadan: IslamicCalendar.ramadanKhatma(today, offset: hijriOffset),
+        pageADay: afterRamadan(today, hijriOffset),
+      ),
     );
-    if (days != null) await Khatma.start(days);
+    if (choice != null) await Khatma.start(choice.days, now: today, startOn: choice.startOn);
   }
 }
 
-class _Invite extends StatelessWidget {
-  const _Invite({required this.onStart});
+typedef _Choice = ({int days, DateTime? startOn});
 
+/// A date as the reader writes it, such as "18 February".
+String _day(BuildContext context, DateTime date) =>
+    DateFormat.MMMMd(Localizations.localeOf(context).toString()).format(date);
+
+class _Invite extends StatelessWidget {
+  const _Invite({required this.now, required this.onStart, this.ramadan, this.afterRamadan = false});
+
+  final DateTime now;
   final VoidCallback onStart;
+  final ({DateTime start, int days})? ramadan;
+  final bool afterRamadan;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final ramadan = this.ramadan;
+    final today = now;
+    final (String title, String subtitle) = ramadan != null
+        ? (
+            l10n.khatmaRamadanInvite,
+            ramadan.start.isAfter(DateTime(today.year, today.month, today.day))
+                ? l10n.khatmaRamadanSoon(_day(context, ramadan.start))
+                : l10n.khatmaRamadanNow(ramadan.days),
+          )
+        : afterRamadan
+        ? (l10n.khatmaAfterRamadan, l10n.khatmaAfterRamadanSubtitle)
+        : (l10n.khatmaStart, l10n.khatmaStartSubtitle);
     return Card(
       color: context.colors.surfaceContainer,
       child: ListTile(
-        leading: Icon(Icons.flag_outlined, color: context.colors.primary),
-        title: Text(l10n.khatmaStart),
-        subtitle: Text(l10n.khatmaStartSubtitle),
+        leading: Icon(ramadan != null ? Icons.nights_stay_outlined : Icons.flag_outlined, color: context.colors.primary),
+        title: Text(title),
+        subtitle: Text(subtitle),
         trailing: const Icon(Icons.chevron_right),
         onTap: onStart,
       ),
@@ -61,9 +113,12 @@ class _Invite extends StatelessWidget {
 }
 
 class _Complete extends StatelessWidget {
-  const _Complete({required this.onRestart});
+  const _Complete({required this.onRestart, this.pageADay = false});
 
   final VoidCallback onRestart;
+
+  /// Just after Ramadan: offer a page a day first.
+  final bool pageADay;
 
   @override
   Widget build(BuildContext context) {
@@ -91,10 +146,19 @@ class _Complete extends StatelessWidget {
             const SizedBox(height: AppSpacing.xs),
             Text(l10n.khatmaCompleteBody, style: context.texts.bodyMedium?.copyWith(color: scheme.onPrimaryContainer)),
             const SizedBox(height: AppSpacing.md),
-            Row(
+            Wrap(
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.xs,
               children: [
-                FilledButton(onPressed: onRestart, child: Text(l10n.khatmaStartAgain)),
-                const SizedBox(width: AppSpacing.sm),
+                if (pageADay)
+                  FilledButton(
+                    onPressed: () => Khatma.start(Khatma.onePageADay),
+                    child: Text(l10n.khatmaPageADay),
+                  ),
+                if (pageADay)
+                  TextButton(onPressed: onRestart, child: Text(l10n.khatmaStartAgain))
+                else
+                  FilledButton(onPressed: onRestart, child: Text(l10n.khatmaStartAgain)),
                 TextButton(onPressed: Khatma.stop, child: Text(l10n.khatmaDismiss)),
               ],
             ),
@@ -118,6 +182,8 @@ class _Progress extends StatelessWidget {
     final scheme = context.colors;
     final today = plan.today(now);
     final left = plan.pagesLeftToday(now);
+    final later = plan.startsLater(now);
+    final begins = _day(context, plan.start);
 
     return Card(
       color: scheme.surfaceContainer,
@@ -132,7 +198,7 @@ class _Progress extends StatelessWidget {
                 const SizedBox(width: AppSpacing.sm),
                 Expanded(child: Text(l10n.khatmaTitle, style: context.texts.titleMedium)),
                 Text(
-                  l10n.khatmaDayOf(plan.dayIndex(now) + 1, plan.days),
+                  later ? l10n.khatmaBeginsOn(begins) : l10n.khatmaDayOf(plan.dayIndex(now) + 1, plan.days),
                   style: context.texts.labelMedium?.copyWith(color: scheme.onSurfaceVariant),
                 ),
                 // onSelected runs after the menu closes; an item's onTap would
@@ -167,7 +233,11 @@ class _Progress extends StatelessWidget {
                     children: [
                       Expanded(
                         child: Text(
-                          left == 0 ? l10n.khatmaTodayDone : l10n.khatmaToday(today.from, today.to, left),
+                          later
+                              ? l10n.khatmaBeginsOnBody(begins)
+                              : left == 0
+                              ? l10n.khatmaTodayDone
+                              : l10n.khatmaToday(today.from, today.to, left),
                           style: context.texts.bodyMedium,
                         ),
                       ),
@@ -175,7 +245,7 @@ class _Progress extends StatelessWidget {
                       FilledButton.tonalIcon(
                         onPressed: () => onOpenPage(plan.furthest + 1),
                         icon: const Icon(Icons.play_arrow_rounded),
-                        label: Text(left == 0 ? l10n.khatmaReadAhead : l10n.khatmaRead),
+                        label: Text(left == 0 || later ? l10n.khatmaReadAhead : l10n.khatmaRead),
                       ),
                     ],
                   ),
@@ -190,19 +260,45 @@ class _Progress extends StatelessWidget {
 }
 
 class _StartSheet extends StatefulWidget {
-  const _StartSheet();
+  const _StartSheet({required this.now, this.ramadan, this.pageADay = false});
+
+  final DateTime now;
+
+  /// A khatma that ends with Ramadan, when one fits now.
+  final ({DateTime start, int days})? ramadan;
+
+  /// Whether to offer a page a day, just after Ramadan.
+  final bool pageADay;
 
   @override
   State<_StartSheet> createState() => _StartSheetState();
 }
 
 class _StartSheetState extends State<_StartSheet> {
-  int _days = 30;
+  // The seasonal offer comes first and is picked to begin with.
+  late _Choice _choice = widget.ramadan != null
+      ? (days: widget.ramadan!.days, startOn: widget.ramadan!.start)
+      : widget.pageADay
+      ? (days: Khatma.onePageADay, startOn: null)
+      : (days: 30, startOn: null);
+
+  bool get _isRamadan => widget.ramadan != null && _choice.startOn == widget.ramadan!.start;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final perDay = (KhatmaPlan.pages / _days).ceil();
+    final days = _choice.days;
+    final perDay = (KhatmaPlan.pages / days).ceil();
+    final ramadan = widget.ramadan;
+    final now = widget.now;
+    final ramadanLater = ramadan != null && ramadan.start.isAfter(DateTime(now.year, now.month, now.day));
+
+    Widget chip(String label, _Choice value) => ChoiceChip(
+      label: Text(label),
+      selected: value == _choice,
+      onSelected: (_) => setState(() => _choice = value),
+    );
+
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.lg),
@@ -218,20 +314,24 @@ class _StartSheetState extends State<_StartSheet> {
               spacing: AppSpacing.sm,
               runSpacing: AppSpacing.sm,
               children: [
-                for (final d in KhatmaPlan.dayChoices)
-                  ChoiceChip(
-                    label: Text(l10n.daysCount(d)),
-                    selected: d == _days,
-                    onSelected: (_) => setState(() => _days = d),
-                  ),
+                if (ramadan != null) chip(l10n.khatmaRamadanChoice, (days: ramadan.days, startOn: ramadan.start)),
+                if (widget.pageADay) chip(l10n.khatmaPageADay, (days: Khatma.onePageADay, startOn: null)),
+                for (final d in KhatmaPlan.dayChoices) chip(l10n.daysCount(d), (days: d, startOn: null)),
               ],
             ),
             const SizedBox(height: AppSpacing.md),
             Text(l10n.khatmaPerDay(perDay), style: context.texts.bodyLarge),
+            if (_isRamadan) ...[
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                ramadanLater ? l10n.khatmaRamadanStarts(_day(context, ramadan.start)) : l10n.khatmaRamadanEnds,
+                style: context.texts.bodyMedium?.copyWith(color: context.colors.onSurfaceVariant),
+              ),
+            ],
             const SizedBox(height: AppSpacing.lg),
             SizedBox(
               width: double.infinity,
-              child: FilledButton(onPressed: () => Navigator.pop(context, _days), child: Text(l10n.khatmaBegin)),
+              child: FilledButton(onPressed: () => Navigator.pop(context, _choice), child: Text(l10n.khatmaBegin)),
             ),
           ],
         ),
