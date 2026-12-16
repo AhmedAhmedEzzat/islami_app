@@ -1,20 +1,23 @@
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../core/constants/assets.dart';
 import '../../../../core/constants/prefs_keys.dart';
 import '../../../../core/services/quran_meta.dart';
 import '../../../../core/services/shared_prefs_helper.dart';
+import '../../../../core/services/tafsir_service.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/utils/arabic_text.dart';
 import '../../../../core/utils/l10n_ext.dart';
 import '../../../../models/sura_data_model.dart';
-import 'mushaf_paginator.dart';
 
-/// Renders a sura the way a printed mushaf does: framed pages you turn one at
-/// a time, each a justified block of Arabic whose verses end in numbered
-/// rosettes. The page you leave on is remembered and reopened next time.
+/// The text view of a sura: one continuous column you scroll down, marked
+/// where each printed page begins, so the place you are at is the same
+/// sura, verse and page number as on the page view.
+///
+/// With [showTafsir] each verse stands on its own with a short tafsir under
+/// it; otherwise a page's verses run on as one justified block that ends
+/// each verse with its numbered rosette.
 class MushafPage extends StatefulWidget {
   const MushafPage({
     super.key,
@@ -26,6 +29,9 @@ class MushafPage extends StatefulWidget {
     this.bookmarkedVerses = const {},
     this.tintedVerses = const {},
     this.initialAyah,
+    this.showTafsir = false,
+    this.tafsir = Tafsir.muyassar,
+    this.onPrintedPage,
   });
 
   final SuraDataModel sura;
@@ -36,7 +42,7 @@ class MushafPage extends StatefulWidget {
   final void Function(int index)? onVerseTap;
 
   /// Zero-based verse being recited right now, if this sura is playing. It is
-  /// highlighted, and the page turns by itself to keep it in view.
+  /// highlighted, and the text scrolls by itself to keep it in view.
   final int? highlightVerse;
 
   /// 1-based verses the reader has bookmarked; their rosettes are filled.
@@ -48,6 +54,15 @@ class MushafPage extends StatefulWidget {
   /// Open at this 1-based verse instead of the saved reading position, e.g.
   /// when arriving from a juz, a bookmark or a search result.
   final int? initialAyah;
+
+  /// A short tafsir under every verse.
+  final bool showTafsir;
+
+  /// Which tafsir [showTafsir] shows.
+  final Tafsir tafsir;
+
+  /// The printed page now at the top, each time scrolling stops there.
+  final ValueChanged<int>? onPrintedPage;
 
   /// The basmala as written in the Uthmani text the verses come from.
   static const String basmala = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ';
@@ -63,84 +78,93 @@ class MushafPage extends StatefulWidget {
   static int savedPosition(String suraId) =>
       LocalStorageServices.getInt(PrefsKeys.suraPosition(suraId)) ?? 0;
 
+  /// The marker over the verses of printed page [page].
+  static Key pageMarkerKey(int page) => ValueKey('text-page-$page');
+
+  /// The tafsir under 1-based verse [ayah].
+  static Key tafsirKey(int ayah) => ValueKey('text-tafsir-$ayah');
+
   @override
   State<MushafPage> createState() => _MushafPageState();
 }
 
+/// The verses of one printed page, as zero-based indices [first, last].
+@immutable
+class _Group {
+  const _Group(this.page, this.first, this.last);
+
+  /// The printed page, or null when the page numbers are not loaded.
+  final int? page;
+  final int first;
+  final int last;
+}
+
 class _MushafPageState extends State<MushafPage> {
-  // Layout constants, shared by the measuring pass and the painting pass so
-  // the two cannot disagree about how much room a page has.
-  static const double _outerH = AppSpacing.md;
-  static const double _outerV = AppSpacing.sm;
-  static const double _frameInset = 8; // border + gap + inner border
-  static const double _contentPad = AppSpacing.lg;
-  static const double _footerHeight = 36;
+  /// Verses per block when the page numbers are missing.
+  static const int _fallbackGroup = 10;
 
-  /// The "Page 3 of 12" row under the page. Fixed so it can be subtracted.
-  static const double _labelHeight = 28;
+  List<_Group> _groups = const [];
 
-  /// The juz / hizb strip across the top of every page.
-  static const double _stripHeight = 22;
+  /// The block the list opens at; it sits at the top of the screen, with the
+  /// blocks before it above, out of sight.
+  int _anchor = 0;
 
-  /// Measuring is not pixel-exact against the real render (fonts, rounding),
-  /// so pages are filled to slightly less than their true capacity.
-  static const double _safety = 0.97;
+  /// The block whose top is on screen, last seen when scrolling stopped.
+  int _top = 0;
 
+  /// Bumped to rebuild the list at a new [_anchor].
+  int _generation = 0;
+
+  final Map<int, GlobalKey> _groupKeys = {};
   final Map<int, TapGestureRecognizer> _recognizers = {};
+  final GlobalKey _viewportKey = GlobalKey();
+  final GlobalKey _centerKey = GlobalKey();
 
-  PageController? _controller;
-  List<MushafPageRange> _pages = const [];
-  _PaginationKey? _paginatedFor;
-
-  late MushafText _text;
-
-  /// The word at the top of the page on screen. Pagination changes with text
-  /// size, so this — not a page number — is what survives a repaginate.
-  late int _anchorWord;
-  bool _announcedResume = false;
+  Future<List<String>?>? _tafsirFuture;
   ScaffoldMessengerState? _messenger;
+
+  int get _suraNumber => int.parse(widget.sura.suraID);
 
   @override
   void initState() {
     super.initState();
-    _text = MushafText(widget.verses);
-    final saved =
-        LocalStorageServices.getInt(PrefsKeys.suraWord(widget.sura.suraID)) ??
-        0;
-    _anchorWord = _text.length == 0 ? 0 : saved.clamp(0, _text.length - 1);
+    _groups = _groupVerses();
 
     final requested = widget.initialAyah;
-    if (requested != null && requested >= 1 && requested <= _text.verseCount) {
-      _anchorWord = _text.verseStart[requested - 1];
-      // The reader asked for this place; "continuing from page N" would be
-      // wrong here.
-      _announcedResume = true;
+    final asked =
+        requested != null &&
+        requested >= 1 &&
+        requested <= widget.verses.length;
+    final verse = asked
+        ? requested - 1
+        : MushafPage.savedPosition(widget.sura.suraID);
+    _anchor = _top = _groupOf(verse);
+    if (widget.showTafsir) _loadTafsir();
+
+    // The reader asked for this place; "continuing from page N" would be
+    // wrong then.
+    if (!asked && _anchor > 0) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _announceResume());
     }
   }
 
   @override
   void didUpdateWidget(MushafPage old) {
     super.didUpdateWidget(old);
-    if (!identical(old.verses, widget.verses)) {
-      _text = MushafText(widget.verses);
-      _paginatedFor = null;
+    if (!identical(old.verses, widget.verses) ||
+        old.sura.suraID != widget.sura.suraID) {
+      _groups = _groupVerses();
+      _anchor = _top = _groupOf(MushafPage.savedPosition(widget.sura.suraID));
+      _groupKeys.clear();
+      _generation++;
+    }
+    if (widget.showTafsir && (!old.showTafsir || old.tafsir != widget.tafsir)) {
+      _loadTafsir();
     }
     final verse = widget.highlightVerse;
-    if (verse != null && verse != old.highlightVerse) _follow(verse);
-  }
-
-  /// Turns to the page holding [verse] (0-based) if it is not already showing.
-  void _follow(int verse) {
-    if (verse < 0 || verse >= _text.verseCount) return;
-    final target = MushafPaginator.pageOf(_pages, _text.verseStart[verse]);
-    final controller = _controller;
-    if (controller == null || !controller.hasClients) return;
-    if ((controller.page ?? controller.initialPage).round() == target) return;
-    controller.animateToPage(
-      target,
-      duration: AppDurations.slow,
-      curve: Curves.easeInOut,
-    );
+    if (verse != null && verse != old.highlightVerse) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _follow(verse));
+    }
   }
 
   @override
@@ -157,17 +181,138 @@ class _MushafPageState extends State<MushafPage> {
     for (final recognizer in _recognizers.values) {
       recognizer.dispose();
     }
-    _controller?.dispose();
     super.dispose();
   }
 
-  TapGestureRecognizer _recognizerFor(int verse) {
-    return _recognizers.putIfAbsent(
-      verse,
-      () =>
-          TapGestureRecognizer()..onTap = () => widget.onVerseTap?.call(verse),
+  void _loadTafsir() {
+    _tafsirFuture = TafsirService.forSura(widget.tafsir, _suraNumber);
+  }
+
+  /// The verses cut where the printed pages turn.
+  List<_Group> _groupVerses() {
+    final count = widget.verses.length;
+    final meta = QuranMeta.instance;
+    final groups = <_Group>[];
+    var start = 0;
+    int? page;
+    for (var v = 0; v < count; v++) {
+      final p = meta?.pageOf(VerseRef(_suraNumber, v + 1));
+      final cut =
+          v > start && (meta == null ? v - start == _fallbackGroup : p != page);
+      if (cut) {
+        groups.add(_Group(page, start, v - 1));
+        start = v;
+      }
+      page = p;
+    }
+    if (count > 0) groups.add(_Group(page, start, count - 1));
+    return groups;
+  }
+
+  int _groupOf(int verse) {
+    for (var g = 0; g < _groups.length; g++) {
+      if (verse <= _groups[g].last) return g;
+    }
+    return _groups.isEmpty ? 0 : _groups.length - 1;
+  }
+
+  /// Opens the list afresh with [group] at the top.
+  void _jumpTo(int group) {
+    setState(() {
+      _anchor = _top = group;
+      _groupKeys.clear();
+      _generation++;
+    });
+    _save(group);
+  }
+
+  void _announceResume() {
+    if (!mounted) return;
+    final page = _groups[_anchor].page ?? _anchor + 1;
+    _messenger?.showSnackBar(
+      SnackBar(
+        // A snackbar with an action otherwise stays until dismissed.
+        persist: false,
+        duration: const Duration(seconds: 5),
+        content: Text(context.l10n.resumedAtPage(page)),
+        action: SnackBarAction(
+          label: context.l10n.startFromBeginning,
+          onPressed: () {
+            if (mounted) _jumpTo(0);
+          },
+        ),
+      ),
     );
   }
+
+  /// Keeps zero-based [verse] in view while it is recited.
+  void _follow(int verse) {
+    if (!mounted || verse < 0 || verse >= widget.verses.length) return;
+    final group = _groupOf(verse);
+    if (group == _top) return;
+    final target = _groupKeys[group]?.currentContext;
+    if (target != null) {
+      _top = group;
+      Scrollable.ensureVisible(
+        target,
+        duration: AppDurations.slow,
+        curve: Curves.easeInOut,
+      );
+    } else {
+      _jumpTo(group);
+    }
+  }
+
+  /// Notes which block is at the top once the list comes to rest. Measured
+  /// after the next layout: the scroll may have ended before the frame that
+  /// draws its last step.
+  bool _onScroll(ScrollNotification n) {
+    if (n is! ScrollEndNotification || n.depth != 0) return false;
+    WidgetsBinding.instance
+      ..addPostFrameCallback((_) => _noteTop())
+      ..ensureVisualUpdate();
+    return false;
+  }
+
+  void _noteTop() {
+    if (!mounted) return;
+    final viewport =
+        _viewportKey.currentContext?.findRenderObject() as RenderBox?;
+    if (viewport == null || !viewport.attached) return;
+    final top = viewport.localToGlobal(Offset.zero).dy + 1;
+    int? below;
+    for (final MapEntry(key: group, value: key) in _groupKeys.entries) {
+      final box = key.currentContext?.findRenderObject() as RenderBox?;
+      if (box == null || !box.attached || !box.hasSize) continue;
+      final y = box.localToGlobal(Offset.zero).dy;
+      // The block that covers the top edge, or failing that the first below.
+      if (y <= top && y + box.size.height > top) {
+        below = group;
+        break;
+      }
+      if (y > top && (below == null || group < below)) below = group;
+    }
+    if (below != null && below != _top) {
+      _top = below;
+      _save(below);
+    }
+  }
+
+  void _save(int group) {
+    if (group >= _groups.length) return;
+    final g = _groups[group];
+    // The verse feeds "Continue reading" and the page view's opening page.
+    LocalStorageServices.setInt(
+      PrefsKeys.suraPosition(widget.sura.suraID),
+      g.first,
+    );
+    if (g.page case final page?) widget.onPrintedPage?.call(page);
+  }
+
+  TapGestureRecognizer _recognizerFor(int verse) => _recognizers.putIfAbsent(
+    verse,
+    () => TapGestureRecognizer()..onTap = () => widget.onVerseTap?.call(verse),
+  );
 
   // Amiri Quran: a mushaf typeface that carries every Uthmani mark.
   TextStyle _bodyStyle(BuildContext context) => TextStyle(
@@ -178,416 +323,227 @@ class _MushafPageState extends State<MushafPage> {
     color: context.sakina.verseText,
   );
 
-  Size get _rosetteSize => Size.square(26 * widget.fontScale);
-
   bool _isSajda(int verse) {
     final meta = QuranMeta.instance;
-    final sura = int.tryParse(widget.sura.suraID);
-    if (meta == null || sura == null) return false;
-    return meta.isSajda(VerseRef(sura, verse + 1));
+    return meta != null && meta.isSajda(VerseRef(_suraNumber, verse + 1));
   }
 
-  /// "Juz 1 · Hizb 2" for the verse a page starts with.
-  String? _pageStrip(BuildContext context, int page) {
+  /// "Page 5 · Juz 1 · Hizb 2" over the verses of a printed page.
+  String _marker(BuildContext context, _Group g) {
+    final l10n = context.l10n;
     final meta = QuranMeta.instance;
-    final sura = int.tryParse(widget.sura.suraID);
-    if (meta == null || sura == null || page >= _pages.length) return null;
-    final ref = VerseRef(sura, _text.verseOfWord[_pages[page].start] + 1);
-    return '${context.l10n.juzLabel(meta.juzOf(ref))} · '
-        '${context.l10n.hizbLabel(meta.hizbOf(ref))}';
+    final page = g.page;
+    if (meta == null || page == null) return '';
+    final ref = VerseRef(_suraNumber, g.first + 1);
+    return '${l10n.textPageMarker(page)} · ${l10n.juzLabel(meta.juzOf(ref))} · '
+        '${l10n.hizbLabel(meta.hizbOf(ref))}';
   }
 
-  static String _arabicDigits(int value) => ArabicText.digits(value);
-
-  /// Builds the paragraph for words [start, end). A page may begin or end in
-  /// the middle of a verse; the rosette is only drawn where a verse actually
-  /// finishes. Used both to measure and to paint, so what was measured is
-  /// exactly what is drawn.
-  InlineSpan _span(
-    BuildContext context,
-    int start,
-    int end, {
-    bool live = false,
-  }) {
-    final children = <InlineSpan>[];
-    var i = start;
-    while (i < end) {
-      final verse = _text.verseOfWord[i];
-      final segmentEnd = end < _text.verseEnd[verse]
-          ? end
-          : _text.verseEnd[verse];
-      final highlighted = live && verse == widget.highlightVerse;
-      final tint = live ? widget.tintedVerses[verse + 1] : null;
-      children.add(
-        TextSpan(
-          text: '${_text.words.sublist(i, segmentEnd).join(' ')} ',
-          recognizer: live ? _recognizerFor(verse) : null,
-          // Background only: it must not change the layout that was measured.
-          style: highlighted
-              ? TextStyle(
-                  backgroundColor: context.colors.primary.withValues(
-                    alpha: 0.22,
-                  ),
-                )
-              : tint != null
-              ? TextStyle(backgroundColor: tint.withValues(alpha: 0.35))
-              : null,
-        ),
-      );
-      if (segmentEnd == _text.verseEnd[verse]) {
-        children.add(
-          WidgetSpan(
-            alignment: PlaceholderAlignment.middle,
-            child: _VerseRosette(
-              label: _arabicDigits(verse + 1),
-              size: _rosetteSize.width,
-              filled: live && widget.bookmarkedVerses.contains(verse + 1),
-            ),
-          ),
-        );
-        if (_isSajda(verse)) {
-          // Part of the measured span too, so the page still fits.
-          children.add(
-            TextSpan(
-              text: ' ۩',
-              style: TextStyle(color: context.colors.primary),
-            ),
-          );
-        }
-        children.add(const TextSpan(text: '  '));
-      }
-      i = segmentEnd;
-    }
-    return TextSpan(style: _bodyStyle(context), children: children);
-  }
-
-  /// Height the first page loses to the sura banner and the basmala,
-  /// measured with the same styles and scaler the header renders with.
-  double _headerHeight(BuildContext context, double width, TextScaler scaler) {
-    final title = MushafPaginator.lineHeight(
-      'سُورَةُ ${widget.sura.suraNameAR}',
-      context.texts.titleLarge,
-      width,
-      scaler,
-      direction: TextDirection.rtl,
-    );
-    final subtitle = MushafPaginator.lineHeight(
-      widget.sura.suraNameEN,
-      context.texts.labelSmall,
-      width,
-      scaler,
-    );
-    // banner: vertical padding + border + title + gap + subtitle
-    final banner = AppSpacing.sm * 2 + 2 + title + 2 + subtitle;
-    final basmala = MushafPage.showsBasmala(widget.sura.suraID)
-        ? AppSpacing.lg +
-              MushafPaginator.lineHeight(
-                MushafPage.basmala,
-                _bodyStyle(context)
-                    .copyWith(fontWeight: FontWeight.w700, height: 1.8),
-                width,
-                scaler,
-                direction: TextDirection.rtl,
+  /// Verse [v] with its rosette, as spans to run on in a paragraph.
+  List<InlineSpan> _verseSpans(BuildContext context, int v) {
+    final highlighted = v == widget.highlightVerse;
+    final tint = widget.tintedVerses[v + 1];
+    return [
+      TextSpan(
+        text: '${widget.verses[v].trim()} ',
+        recognizer: _recognizerFor(v),
+        style: highlighted
+            ? TextStyle(
+                backgroundColor: context.colors.primary.withValues(alpha: 0.22),
               )
-        : 0;
-    return banner + basmala + AppSpacing.lg;
+            : tint != null
+            ? TextStyle(backgroundColor: tint.withValues(alpha: 0.35))
+            : null,
+      ),
+      WidgetSpan(
+        alignment: PlaceholderAlignment.middle,
+        child: _VerseRosette(
+          label: ArabicText.digits(v + 1),
+          size: 26 * widget.fontScale,
+          filled: widget.bookmarkedVerses.contains(v + 1),
+        ),
+      ),
+      if (_isSajda(v))
+        TextSpan(
+          text: ' ۩',
+          style: TextStyle(color: context.colors.primary),
+        ),
+      const TextSpan(text: '  '),
+    ];
   }
 
-  void _paginate(BuildContext context, BoxConstraints constraints) {
-    final key = _PaginationKey(
-      constraints.maxWidth,
-      constraints.maxHeight,
-      widget.fontScale,
-      widget.verses.length,
-    );
-    if (key == _paginatedFor) return;
-    _paginatedFor = key;
+  Widget _block(BuildContext context, int group) {
+    final g = _groups[group];
+    final body = _bodyStyle(context);
+    final marker = _marker(context, g);
 
-    final width =
-        constraints.maxWidth - 2 * (_outerH + _frameInset + _contentPad);
-    final pageHeight =
-        (constraints.maxHeight -
-            _labelHeight -
-            _stripHeight -
-            2 * (_outerV + _frameInset + _contentPad) -
-            _footerHeight) *
-        _safety;
-    final scaler = MediaQuery.textScalerOf(context);
-
-    _pages = MushafPaginator.paginate(
-      text: _text,
-      buildSpan: (s, e) => _span(context, s, e),
-      markerSize: _rosetteSize,
-      width: width,
-      pageHeight: pageHeight,
-      firstPageHeight: pageHeight - _headerHeight(context, width, scaler),
-      textScaler: scaler,
-    );
-
-    final target = MushafPaginator.pageOf(_pages, _anchorWord);
-    final old = _controller;
-    _controller = PageController(initialPage: target);
-    if (old != null) {
-      // Disposing mid-build would tear down a controller still attached to
-      // the PageView being replaced.
-      WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
-    }
-
-    if (!_announcedResume && target > 0) {
-      _announcedResume = true;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            // A snackbar with an action otherwise stays until dismissed.
-            persist: false,
-            duration: const Duration(seconds: 5),
-            content: Text(context.l10n.resumedAtPage(target + 1)),
-            action: SnackBarAction(
-              label: context.l10n.startFromBeginning,
-              onPressed: () => _controller?.jumpToPage(0),
+    return Column(
+      key: _groupKeys.putIfAbsent(group, GlobalKey.new),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (marker.isNotEmpty)
+          _PageMarker(key: MushafPage.pageMarkerKey(g.page!), label: marker),
+        if (group == 0) _SuraHeader(sura: widget.sura, body: body),
+        if (!widget.showTafsir)
+          Text.rich(
+            TextSpan(
+              style: body,
+              children: [
+                for (var v = g.first; v <= g.last; v++)
+                  ..._verseSpans(context, v),
+              ],
             ),
-          ),
-        );
-      });
-    }
-  }
-
-  void _onPageChanged(int page) {
-    if (page < 0 || page >= _pages.length) return;
-    _anchorWord = _pages[page].start;
-    LocalStorageServices.setInt(
-      PrefsKeys.suraWord(widget.sura.suraID),
-      _anchorWord,
+            textAlign: TextAlign.justify,
+            textDirection: TextDirection.rtl,
+          )
+        else
+          for (var v = g.first; v <= g.last; v++) ...[
+            Text.rich(
+              TextSpan(style: body, children: _verseSpans(context, v)),
+              textAlign: TextAlign.justify,
+              textDirection: TextDirection.rtl,
+            ),
+            _TafsirLine(
+              key: MushafPage.tafsirKey(v + 1),
+              future: _tafsirFuture,
+              verse: v,
+              scale: widget.fontScale,
+            ),
+            const SizedBox(height: AppSpacing.md),
+          ],
+        const SizedBox(height: AppSpacing.md),
+      ],
     );
-    // The verse is kept too, for the "Continue reading" card.
-    LocalStorageServices.setInt(
-      PrefsKeys.suraPosition(widget.sura.suraID),
-      _text.verseOfWord[_anchorWord],
-    );
-    setState(() {});
   }
 
   @override
   Widget build(BuildContext context) {
-    if (widget.verses.isEmpty) return const SizedBox.shrink();
+    if (widget.verses.isEmpty || _groups.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    const padding = EdgeInsets.symmetric(horizontal: AppSpacing.lg);
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        _paginate(context, constraints);
-        final current = MushafPaginator.pageOf(_pages, _anchorWord);
-
-        return Column(
-          children: [
-            Expanded(
-              // A mushaf opens right-to-left: the next page lies to the left,
-              // whatever language the app is in. PageView flips its axis with
-              // the ambient direction, so pinning RTL here (rather than
-              // `reverse: true`, which the Arabic UI's RTL cancelled back out)
-              // gives the same direction in both languages.
-              child: Directionality(
-                textDirection: TextDirection.rtl,
-                child: PageView.builder(
-                  controller: _controller,
-                  itemCount: _pages.length,
-                  onPageChanged: _onPageChanged,
-                  itemBuilder: (context, index) => _PageFrame(
-                    pageNumber: index + 1,
-                    topLabel: _pageStrip(context, index),
-                    isSavedPage: index == current,
-                    pageLabel: _arabicDigits(index + 1),
-                    header: index == 0
-                        ? _SuraHeader(
-                            sura: widget.sura,
-                            body: _bodyStyle(context),
-                          )
-                        : null,
-                    child: Text.rich(
-                      _span(
-                        context,
-                        _pages[index].start,
-                        _pages[index].end,
-                        live: true,
-                      ),
-                      textAlign: TextAlign.justify,
-                      textDirection: TextDirection.rtl,
-                    ),
-                  ),
-                ),
+    return NotificationListener<ScrollNotification>(
+      onNotification: _onScroll,
+      child: ColoredBox(
+        key: _viewportKey,
+        color: context.sakina.versePanel,
+        // The blocks before the one it opens at are built upward from it, so
+        // it opens exactly there without measuring what comes first.
+        child: CustomScrollView(
+          key: ValueKey(_generation),
+          center: _centerKey,
+          slivers: [
+            SliverPadding(
+              padding: padding,
+              sliver: SliverList.builder(
+                itemCount: _anchor,
+                itemBuilder: (context, i) => _block(context, _anchor - 1 - i),
               ),
             ),
-            SizedBox(
-              height: _labelHeight,
-              child: Center(
-                child: Text(
-                  context.l10n.pageOf(current + 1, _pages.length),
-                  style: context.texts.labelMedium?.copyWith(
-                    color: context.colors.onSurfaceVariant,
-                  ),
-                ),
+            SliverPadding(
+              key: _centerKey,
+              padding: padding.copyWith(bottom: AppSpacing.xxl),
+              sliver: SliverList.builder(
+                itemCount: _groups.length - _anchor,
+                itemBuilder: (context, i) => _block(context, _anchor + i),
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Where a printed page begins: a thin rule with the page, juz and hizb.
+class _PageMarker extends StatelessWidget {
+  const _PageMarker({super.key, required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = context.colors;
+    final rule = Expanded(
+      child: Divider(color: scheme.primary.withValues(alpha: 0.35)),
+    );
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+      child: Row(
+        children: [
+          rule,
+          Flexible(
+            flex: 4,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+              child: Text(
+                label,
+                textAlign: TextAlign.center,
+                style: context.texts.labelMedium?.copyWith(
+                  color: scheme.primary,
+                ),
+              ),
+            ),
+          ),
+          rule,
+        ],
+      ),
+    );
+  }
+}
+
+/// The tafsir of one verse, in smaller type under it.
+class _TafsirLine extends StatelessWidget {
+  const _TafsirLine({
+    super.key,
+    required this.future,
+    required this.verse,
+    required this.scale,
+  });
+
+  final Future<List<String>?>? future;
+  final int verse;
+  final double scale;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = context.colors;
+    final base = context.texts.bodyMedium;
+    final style = base?.copyWith(
+      fontSize: (base.fontSize ?? 14) * scale.clamp(1.0, 1.6),
+      color: scheme.onSurfaceVariant,
+      height: 1.7,
+    );
+    return FutureBuilder<List<String>?>(
+      future: future,
+      builder: (context, snap) {
+        final String text;
+        if (snap.connectionState != ConnectionState.done) {
+          text = '…';
+        } else if (snap.data case final list? when verse < list.length) {
+          text = list[verse];
+        } else {
+          text = TafsirService.supported
+              ? context.l10n.tafsirUnavailable
+              : context.l10n.tafsirUnavailableWeb;
+        }
+        return Container(
+          margin: const EdgeInsets.only(top: AppSpacing.xs),
+          padding: const EdgeInsetsDirectional.only(start: AppSpacing.md),
+          decoration: BoxDecoration(
+            border: BorderDirectional(
+              start: BorderSide(
+                color: scheme.primary.withValues(alpha: 0.4),
+                width: 3,
+              ),
+            ),
+          ),
+          child: Text(text, textDirection: TextDirection.rtl, style: style),
         );
       },
     );
   }
-}
-
-@immutable
-class _PaginationKey {
-  const _PaginationKey(this.width, this.height, this.scale, this.count);
-
-  final double width;
-  final double height;
-  final double scale;
-  final int count;
-
-  @override
-  bool operator ==(Object other) =>
-      other is _PaginationKey &&
-      other.width == width &&
-      other.height == height &&
-      other.scale == scale &&
-      other.count == count;
-
-  @override
-  int get hashCode => Object.hash(width, height, scale, count);
-}
-
-/// One framed page: double border, corner flourishes, page number at the foot.
-class _PageFrame extends StatelessWidget {
-  const _PageFrame({
-    required this.pageNumber,
-    this.topLabel,
-    required this.pageLabel,
-    required this.isSavedPage,
-    required this.child,
-    this.header,
-  });
-
-  final int pageNumber;
-  final String? topLabel;
-  final String pageLabel;
-  final bool isSavedPage;
-  final Widget? header;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final extras = context.sakina;
-    final scheme = context.colors;
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: _MushafPageStateConsts.outerH,
-        vertical: _MushafPageStateConsts.outerV,
-      ),
-      child: Container(
-        decoration: BoxDecoration(
-          color: extras.versePanel,
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          border: Border.all(color: scheme.primary, width: 2),
-        ),
-        padding: const EdgeInsets.all(5),
-        child: Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(AppRadius.sm),
-            border: Border.all(color: scheme.primary.withValues(alpha: 0.45)),
-          ),
-          child: Stack(
-            children: [
-              const PositionedDirectional(
-                top: 0,
-                start: 0,
-                child: _Corner(asset: Assets.vectorLeft),
-              ),
-              const PositionedDirectional(
-                top: 0,
-                end: 0,
-                child: _Corner(asset: Assets.vectorRight),
-              ),
-              if (isSavedPage)
-                PositionedDirectional(
-                  top: 0,
-                  end: 28,
-                  child: Tooltip(
-                    message: context.l10n.bookmarkedPage,
-                    child: Icon(
-                      Icons.bookmark,
-                      color: scheme.primary,
-                      size: 28,
-                    ),
-                  ),
-                ),
-              Column(
-                children: [
-                  SizedBox(
-                    height: _MushafPageStateConsts.stripHeight,
-                    child: Center(
-                      child: Text(
-                        topLabel ?? '',
-                        style: context.texts.labelSmall?.copyWith(
-                          color: scheme.primary.withValues(alpha: 0.8),
-                        ),
-                      ),
-                    ),
-                  ),
-                  Expanded(
-                    child: SingleChildScrollView(
-                      // Only scrolls if a single verse is taller than a page;
-                      // otherwise the content already fits.
-                      physics: const ClampingScrollPhysics(),
-                      padding: const EdgeInsets.all(
-                        _MushafPageStateConsts.contentPad,
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [?header, child],
-                      ),
-                    ),
-                  ),
-                  SizedBox(
-                    height: _MushafPageStateConsts.footerHeight,
-                    child: Center(
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.md,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(AppRadius.pill),
-                          border: Border.all(
-                            color: scheme.primary.withValues(alpha: 0.5),
-                          ),
-                        ),
-                        child: Text(
-                          pageLabel,
-                          style: context.texts.labelLarge?.copyWith(
-                            color: scheme.primary,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Mirrors the private layout constants so the frame widget can use them.
-abstract final class _MushafPageStateConsts {
-  static const double outerH = _MushafPageState._outerH;
-  static const double outerV = _MushafPageState._outerV;
-  static const double contentPad = _MushafPageState._contentPad;
-  static const double footerHeight = _MushafPageState._footerHeight;
-  static const double stripHeight = _MushafPageState._stripHeight;
 }
 
 class _SuraHeader extends StatelessWidget {
@@ -625,7 +581,7 @@ class _SuraHeader extends StatelessWidget {
               const SizedBox(height: 2),
               Text(
                 '${sura.suraNameEN} · ${sura.suraVersesNumber}',
-                style: context.texts.labelSmall?.copyWith(
+                style: context.texts.labelMedium?.copyWith(
                   color: scheme.onSurfaceVariant,
                 ),
               ),
@@ -647,23 +603,6 @@ class _SuraHeader extends StatelessWidget {
         ],
         const SizedBox(height: AppSpacing.lg),
       ],
-    );
-  }
-}
-
-class _Corner extends StatelessWidget {
-  const _Corner({required this.asset});
-
-  final String asset;
-
-  @override
-  Widget build(BuildContext context) {
-    return Opacity(
-      opacity: 0.35,
-      child: ColorFiltered(
-        colorFilter: ColorFilter.mode(context.colors.primary, BlendMode.srcIn),
-        child: Image.asset(asset, width: 56, excludeFromSemantics: true),
-      ),
     );
   }
 }
@@ -700,7 +639,8 @@ class _VerseRosette extends StatelessWidget {
         textDirection: TextDirection.rtl,
         style: TextStyle(
           fontFamily: 'Plex',
-          fontSize: size * 0.42,
+          // Never under 11, even at the smallest text size.
+          fontSize: (size * 0.44).clamp(11, double.infinity),
           fontWeight: FontWeight.w700,
           color: filled ? scheme.onPrimary : scheme.primary,
           height: 1,

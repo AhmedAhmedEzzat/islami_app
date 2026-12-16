@@ -307,6 +307,14 @@ class _QuranDetailsViewState extends State<QuranDetailsView> {
     }
   }
 
+  /// The text view scrolled to printed page [page]: the page view, the
+  /// title and "Continue reading" go on from the same place.
+  void _onTextPage(int page) {
+    LocalStorageServices.setInt(PrefsKeys.lastMushafPage, page);
+    _page = page;
+    _pageShown.value = page;
+  }
+
   Future<void> _openVerse(VerseRef verse) async {
     final verses = await QuranService.loadSura('${verse.sura}');
     if (!mounted || verse.ayah > verses.length) return;
@@ -789,22 +797,28 @@ class _QuranDetailsViewState extends State<QuranDetailsView> {
                 ? player.ayah
                 : null;
             return BlocBuilder<BookmarksCubit, List<Bookmark>>(
-              builder: (context, _) => MushafPage(
-                key: ValueKey(sura.suraID),
-                sura: sura,
-                verses: _verses,
-                fontScale: settings.quranFontScale,
-                onVerseTap: _openFlowingVerse,
-                highlightVerse: (playingAyah ?? 0) > 0
-                    ? playingAyah! - 1
-                    : null,
-                bookmarkedVerses: context.read<BookmarksCubit>().versesIn(
-                  suraNumber,
+              builder: (context, _) => ValueListenableBuilder<int>(
+                valueListenable: ReaderPrefs.changes,
+                builder: (context, _, _) => MushafPage(
+                  key: ValueKey(sura.suraID),
+                  sura: sura,
+                  verses: _verses,
+                  fontScale: settings.quranFontScale,
+                  onVerseTap: _openFlowingVerse,
+                  highlightVerse: (playingAyah ?? 0) > 0
+                      ? playingAyah! - 1
+                      : null,
+                  bookmarkedVerses: context.read<BookmarksCubit>().versesIn(
+                    suraNumber,
+                  ),
+                  tintedVerses: context.watch<VerseNotesCubit>().tintsIn(
+                    suraNumber,
+                  ),
+                  initialAyah: _initialAyah,
+                  showTafsir: ReaderPrefs.textTafsir,
+                  tafsir: VerseSheet.savedTafsir(),
+                  onPrintedPage: _onTextPage,
                 ),
-                tintedVerses: context.watch<VerseNotesCubit>().tintsIn(
-                  suraNumber,
-                ),
-                initialAyah: _initialAyah,
               ),
             );
           },

@@ -86,6 +86,10 @@ class QuranMeta {
   /// Synchronous access once [load] has completed; null before that.
   static QuranMeta? get instance => _instance;
 
+  /// Sets what [instance] returns, for tests that cannot load assets.
+  @visibleForTesting
+  static set debugInstance(QuranMeta? meta) => _instance = meta;
+
   @visibleForTesting
   static QuranMeta parse(String raw) {
     final json = jsonDecode(raw) as Map<String, dynamic>;

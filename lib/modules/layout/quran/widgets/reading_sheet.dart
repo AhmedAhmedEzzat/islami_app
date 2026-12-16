@@ -22,6 +22,8 @@ class ReadingSheet extends StatelessWidget {
 
   static const Key nightAfterIshaKey = Key('reading-night-after-isha');
   static const Key brightnessKey = Key('reading-brightness');
+  static const Key textSizeKey = Key('reading-text-size');
+  static const Key textTafsirKey = Key('reading-text-tafsir');
   static Key paperKey(MushafPaper p) => Key('reading-paper-${p.name}');
 
   /// The swatch shown for each paper; "auto" shows half cream, half night.
@@ -45,10 +47,9 @@ class ReadingSheet extends StatelessWidget {
       builder: (context, state) => ValueListenableBuilder<int>(
         valueListenable: ReaderPrefs.changes,
         builder: (context, _, _) {
+          // The page view is sized by pinching the page itself; the slider
+          // is for the text view.
           final mushaf = state.mushafView;
-          // On the page view a page always fills the screen, so a size
-          // under 100% looks the same as 100%.
-          final min = mushaf ? 1.0 : SettingsState.minFontScale;
           return SafeArea(
             top: false,
             child: Padding(
@@ -134,27 +135,25 @@ class ReadingSheet extends StatelessWidget {
                       style: context.texts.bodySmall?.copyWith(
                         color: context.colors.onSurfaceVariant,
                       ),
-                    ),
-                  Row(
-                    children: [
-                      const Icon(Icons.text_decrease),
-                      Expanded(
-                        child: Slider(
-                          value: state.quranFontScale.clamp(
-                            min,
-                            SettingsState.maxFontScale,
-                          ),
-                          min: min,
-                          max: SettingsState.maxFontScale,
-                          divisions: ((SettingsState.maxFontScale - min) * 10)
-                              .round(),
-                          label: '${(state.quranFontScale * 100).round()}%',
-                          onChanged: cubit.setQuranFontScale,
-                        ),
+                    )
+                  else ...[
+                    _SizeSlider(
+                      key: textSizeKey,
+                      value: state.quranFontScale.clamp(
+                        SettingsState.minFontScale,
+                        SettingsState.maxFontScale,
                       ),
-                      const Icon(Icons.text_increase),
-                    ],
-                  ),
+                      onDone: cubit.setQuranFontScale,
+                    ),
+                    SwitchListTile(
+                      key: textTafsirKey,
+                      contentPadding: EdgeInsets.zero,
+                      value: ReaderPrefs.textTafsir,
+                      title: Text(l10n.textTafsirSetting),
+                      subtitle: Text(l10n.textTafsirHint),
+                      onChanged: ReaderPrefs.setTextTafsir,
+                    ),
+                  ],
                   if (onShowGuide != null)
                     ListTile(
                       key: guideKey,
@@ -254,6 +253,49 @@ class _Swatch extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// The text size slider. The size is kept when the finger lifts, so the
+/// page is not laid out again at every step on the way.
+class _SizeSlider extends StatefulWidget {
+  const _SizeSlider({super.key, required this.value, required this.onDone});
+
+  final double value;
+  final ValueChanged<double> onDone;
+
+  @override
+  State<_SizeSlider> createState() => _SizeSliderState();
+}
+
+class _SizeSliderState extends State<_SizeSlider> {
+  double? _dragging;
+
+  @override
+  Widget build(BuildContext context) {
+    final value = _dragging ?? widget.value;
+    const min = SettingsState.minFontScale;
+    const max = SettingsState.maxFontScale;
+    return Row(
+      children: [
+        const Icon(Icons.text_decrease),
+        Expanded(
+          child: Slider(
+            value: value,
+            min: min,
+            max: max,
+            divisions: ((max - min) * 10).round(),
+            label: '${(value * 100).round()}%',
+            onChanged: (v) => setState(() => _dragging = v),
+            onChangeEnd: (v) {
+              setState(() => _dragging = null);
+              widget.onDone(v);
+            },
+          ),
+        ),
+        const Icon(Icons.text_increase),
+      ],
     );
   }
 }

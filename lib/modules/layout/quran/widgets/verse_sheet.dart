@@ -67,12 +67,21 @@ class VerseSheet extends StatefulWidget {
     );
   }
 
+  /// The tafsir last picked here, which the text view shows too.
+  static Tafsir savedTafsir() {
+    final saved = LocalStorageServices.getString(PrefsKeys.lastTafsir);
+    return Tafsir.values.firstWhere(
+      (t) => t.name == saved,
+      orElse: () => Tafsir.muyassar,
+    );
+  }
+
   @override
   State<VerseSheet> createState() => _VerseSheetState();
 }
 
 class _VerseSheetState extends State<VerseSheet> {
-  late Tafsir _tafsir = _savedTafsir();
+  late Tafsir _tafsir = VerseSheet.savedTafsir();
   late Future<List<String>?> _tafsirFuture;
   late Future<List<String>> _translation;
 
@@ -91,13 +100,6 @@ class _VerseSheetState extends State<VerseSheet> {
   VerseRef get _ref => VerseRef(_suraNumber, _ayah);
   int get _verseCount => int.tryParse(widget.sura.suraVersesNumber) ?? 0;
 
-  static Tafsir _savedTafsir() {
-    final saved = LocalStorageServices.getString(PrefsKeys.lastTafsir);
-    return Tafsir.values.firstWhere(
-      (t) => t.name == saved,
-      orElse: () => Tafsir.muyassar,
-    );
-  }
 
   @override
   void initState() {

@@ -5,6 +5,8 @@
 abstract final class PrefsKeys {
   static const String firstTime = 'firstTime';
   static const String recentSuraIndex = 'recent-sura-index';
+  static const String radioFavourites = 'radio.favourites';
+  static const String radioLastPlayed = 'radio.lastPlayed';
   static const String themeMode = 'settings.themeMode';
   static const String quranFontScale = 'settings.quranFontScale';
   static const String reciterId = 'settings.reciterId';

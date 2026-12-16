@@ -12,6 +12,7 @@ import 'shared_prefs_helper.dart';
 abstract final class ReaderPrefs {
   static const String brightnessKey = 'reader.brightness';
   static const String autoNightKey = 'reader.autoNightAfterIsha';
+  static const String textTafsirKey = 'reader.textTafsir';
 
   static const double minBrightness = 0.4;
 
@@ -38,6 +39,15 @@ abstract final class ReaderPrefs {
 
   static Future<void> setAutoNight(bool on) async {
     await LocalStorageServices.setBool(autoNightKey, on);
+    changes.value++;
+  }
+
+  /// A short tafsir under every verse in the text view.
+  static bool get textTafsir =>
+      LocalStorageServices.getBool(textTafsirKey) ?? false;
+
+  static Future<void> setTextTafsir(bool on) async {
+    await LocalStorageServices.setBool(textTafsirKey, on);
     changes.value++;
   }
 

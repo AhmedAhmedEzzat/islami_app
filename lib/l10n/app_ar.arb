@@ -346,7 +346,7 @@
   "adhanHelpGrant": "التحقق من الأذونات",
   "ok": "حسنًا",
   "focusHint": "تلميح: المس الصفحة للقراءة بملء الشاشة، واضغط مطولاً على أي آية لقراءة تفسيرها",
-  "mushafTextSizeHint": "عند ١٠٠٪ تملأ الصفحة الشاشة سطراً بسطر كما في المصحف المطبوع. الحجم الأكبر يُبقي كلمات الصفحة ويجعلها قابلة للتمرير.",
+  "mushafTextSizeHint": "باعد بين إصبعين على الصفحة أو قرّبهما لتكبير الخط أو تصغيره.",
   "listenTitle": "استماع وتحميل",
   "offlineTafsir": "التفسير دون إنترنت",
   "offlineTafsirSaved": "الميسر والجلالين: حُفظت {saved} من {total} سورة",
@@ -724,5 +724,9 @@
   "voiceNeedsAndroid10": "تنزيل الأصوات يحتاج أندرويد 10 أو أحدث.",
   "voiceCredit": "{author} · {licence}",
   "remindersGuideSetting": "كيف تعمل التذكيرات",
-  "remindersGuideSubtitle": "شاهد مثالًا واختر التذكيرات التي تصلك"
+  "remindersGuideSubtitle": "شاهد مثالًا واختر التذكيرات التي تصلك",
+  "radioNowPlaying": "يُذاع الآن",
+  "textPageMarker": "صفحة {page}",
+  "textTafsirSetting": "التفسير تحت كل آية",
+  "textTafsirHint": "شرح قصير تحت كل آية من التفسير الذي اخترته آخر مرة"
 }

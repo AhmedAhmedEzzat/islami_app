@@ -14,6 +14,8 @@ class RadioCard extends StatelessWidget {
     required this.isMuted,
     required this.onPlayPressed,
     this.onVolumePressed,
+    this.isFavourite = false,
+    this.onFavouritePressed,
   });
 
   final String title;
@@ -26,6 +28,11 @@ class RadioCard extends StatelessWidget {
   /// Null while this station is not active, which disables the button rather
   /// than letting it silently do nothing.
   final VoidCallback? onVolumePressed;
+
+  final bool isFavourite;
+
+  /// Stars the station so it sorts to the top; no star button when null.
+  final VoidCallback? onFavouritePressed;
 
   @override
   Widget build(BuildContext context) {
@@ -64,6 +71,16 @@ class RadioCard extends StatelessWidget {
                 ),
               ),
             ),
+            if (onFavouritePressed != null)
+              IconButton(
+                tooltip: isFavourite
+                    ? context.l10n.removeFavourite
+                    : context.l10n.addFavourite,
+                isSelected: isFavourite,
+                onPressed: onFavouritePressed,
+                icon: const Icon(Icons.star_border),
+                selectedIcon: Icon(Icons.star, color: scheme.primary),
+              ),
             IconButton(
               tooltip: isMuted ? context.l10n.unmute : context.l10n.mute,
               onPressed: onVolumePressed,
