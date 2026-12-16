@@ -39,12 +39,15 @@ abstract final class AzkarProgress {
     if (raw == null || raw.isEmpty) return null;
     try {
       final json = jsonDecode(raw);
-      if (json is! Map || json['session'] != session(chapterId, now)) return null;
+      if (json is! Map || json['session'] != session(chapterId, now)) {
+        return null;
+      }
       final left = json['left'];
       if (left is! Map) return null;
       return {
         for (final e in left.entries)
-          if (int.tryParse('${e.key}') != null && e.value is int) int.parse('${e.key}'): e.value as int,
+          if (int.tryParse('${e.key}') != null && e.value is int)
+            int.parse('${e.key}'): e.value as int,
       };
     } catch (_) {
       return null;
@@ -55,10 +58,17 @@ abstract final class AzkarProgress {
   /// adhkar it still names. A dhikr missing from storage starts in full.
   static Map<int, int> remaining(AzkarChapter chapter, DateTime now) {
     final stored = load(chapter.id, now) ?? const {};
-    return {for (final z in chapter.items) z.id: (stored[z.id] ?? z.count).clamp(0, z.count)};
+    return {
+      for (final z in chapter.items)
+        z.id: (stored[z.id] ?? z.count).clamp(0, z.count),
+    };
   }
 
-  static Future<void> save(int chapterId, DateTime now, Map<int, int> left) async {
+  static Future<void> save(
+    int chapterId,
+    DateTime now,
+    Map<int, int> left,
+  ) async {
     await LocalStorageServices.setString(
       _key(chapterId),
       jsonEncode({
@@ -83,7 +93,9 @@ abstract final class AzkarProgress {
     if (raw == null || raw.isEmpty) return false;
     try {
       final json = jsonDecode(raw);
-      return json is Map && json['session'] == session(chapterId, now) && json['finished'] == true;
+      return json is Map &&
+          json['session'] == session(chapterId, now) &&
+          json['finished'] == true;
     } catch (_) {
       return false;
     }
@@ -110,11 +122,26 @@ abstract final class AzkarProgress {
     await DailyDeeds.toggle(now, deed);
   }
 
+  static const String oneAtATimeKey = 'azkar.oneAtATime';
+
+  /// Whether a chapter is read one dhikr at a time (the default) or as a list.
+  static bool oneAtATime() =>
+      LocalStorageServices.getBool(oneAtATimeKey) ?? true;
+
+  static Future<void> setOneAtATime(bool on) =>
+      LocalStorageServices.setBool(oneAtATimeKey, on);
+
   static double fontScale() =>
-      (LocalStorageServices.getDouble(fontScaleKey) ?? 1).clamp(minFontScale, maxFontScale);
+      (LocalStorageServices.getDouble(fontScaleKey) ?? 1).clamp(
+        minFontScale,
+        maxFontScale,
+      );
 
   static Future<void> setFontScale(double value) async {
-    await LocalStorageServices.setDouble(fontScaleKey, value.clamp(minFontScale, maxFontScale));
+    await LocalStorageServices.setDouble(
+      fontScaleKey,
+      value.clamp(minFontScale, maxFontScale),
+    );
     changes.value++;
   }
 }

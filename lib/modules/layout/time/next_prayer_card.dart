@@ -111,7 +111,7 @@ class NextPrayerCard extends StatelessWidget {
                         context,
                         formatCountdown(next.time.difference(now)),
                       ),
-                      // Latin digits keep the countdown steady as it ticks.
+                      // Left to right keeps the countdown steady as it ticks.
                       textDirection: TextDirection.ltr,
                       style: context.texts.titleLarge?.copyWith(
                         color: scheme.onPrimaryContainer,

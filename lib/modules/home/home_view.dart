@@ -16,6 +16,7 @@ import '../../core/services/islamic_calendar.dart';
 import '../../core/services/mushaf_layout.dart';
 import '../../core/services/notification_refresh.dart';
 import '../../core/services/prayer_times_service.dart';
+import '../../core/services/prayer_tracker.dart';
 import '../../core/services/quran_service.dart';
 import '../../core/services/recent_suras.dart';
 import '../../core/services/shared_prefs_helper.dart';
@@ -28,10 +29,11 @@ import '../../core/utils/l10n_ext.dart';
 import '../../core/utils/prayer_labels.dart';
 import '../../core/services/khatma.dart';
 import '../../core/widgets/app_background.dart';
+import '../../core/widgets/beads_icon.dart';
+import '../../core/widgets/prayer_check.dart';
 import '../../core/widgets/fade_slide_in.dart';
 import '../../core/widgets/live_clock.dart';
 import '../../core/widgets/share_card.dart';
-import '../../l10n/gen/app_localizations.dart';
 import '../../models/hadeth_data_model.dart';
 import '../../models/sura_data_model.dart';
 import '../../models/zikr_model.dart';
@@ -39,6 +41,7 @@ import '../layout/azkar/azkar_view.dart';
 import '../layout/hadeth/hadeth_details_view.dart';
 import '../layout/layout_scope.dart';
 import '../layout/quran/quran_view.dart';
+import '../layout/radio/radio_view.dart';
 import '../layout/tasbeh/tasbeh_view.dart';
 import '../layout/time/next_prayer_card.dart';
 import '../layout/time/qibla_view.dart';
@@ -245,47 +248,50 @@ class _HomeViewState extends State<HomeView> {
                 ),
               ),
               const SizedBox(height: AppSpacing.lg),
-              enter(
-                _QuickGrid(
-                  tiles: [
-                    _Tile(
-                      Icons.explore_outlined,
-                      l10n.qiblaTitle,
-                      () => _push(QiblaView(location: _location)),
-                    ),
-                    _Tile(
-                      AzkarProgress.isMorning(_now)
-                          ? Icons.wb_sunny_outlined
-                          : Icons.nights_stay_outlined,
-                      AzkarProgress.isMorning(_now)
-                          ? l10n.morningAzkarNow
-                          : l10n.eveningAzkarNow,
-                      () => _push(
-                        const AzkarView(
-                          chapterId: FeaturedAzkar.morningEvening,
-                        ),
-                      ),
-                    ),
-                    _Tile(
-                      Icons.radio_button_checked_outlined,
-                      l10n.tasbehTitle,
-                      () => _push(const TasbehView()),
-                    ),
-                    _Tile(
-                      Icons.volunteer_activism_outlined,
-                      l10n.duasTitle,
-                      () => _push(const DuasView()),
-                    ),
-                  ],
-                ),
-              ),
               const SizedBox(height: AppSpacing.md),
+              // Continue reading, and the khatma's portion when there is one.
               enter(
                 _QuranCard(
                   now: _now,
                   hijriOffset: offset,
                   onOpenSura: _openSura,
                   onOpenPage: _openPage,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              enter(
+                _AdhkarCard(
+                  now: _now,
+                  onOpen: () => _push(
+                    const AzkarView(chapterId: FeaturedAzkar.morningEvening),
+                  ),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              enter(
+                _QuickGrid(
+                  tiles: [
+                    _Tile(
+                      const Icon(Icons.explore_outlined),
+                      l10n.qiblaTitle,
+                      () => _push(QiblaView(location: _location)),
+                    ),
+                    _Tile(
+                      const BeadsIcon(),
+                      l10n.tasbehTitle,
+                      () => _push(const TasbehView()),
+                    ),
+                    _Tile(
+                      const Icon(Icons.volunteer_activism_outlined),
+                      l10n.duasTitle,
+                      () => _push(const DuasView()),
+                    ),
+                    _Tile(
+                      const Icon(Icons.radio_outlined),
+                      l10n.radioTitle,
+                      () => _push(const RadioView(), name: RadioView.routeName),
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(height: AppSpacing.lg),
@@ -389,13 +395,6 @@ class _HomeViewState extends State<HomeView> {
   }
 }
 
-/// Morning until noon, afternoon until five, evening after that.
-String greetingFor(AppLocalizations l10n, DateTime now) => switch (now.hour) {
-  < 12 => l10n.greetingMorning,
-  < 17 => l10n.greetingAfternoon,
-  _ => l10n.greetingEvening,
-};
-
 /// Invites a reader whose reminders are off to turn them on: without them
 /// there is no adhan and no hadith of the day. Put away for good by "Not now";
 /// Settings still has the switch.
@@ -477,7 +476,6 @@ class _DateHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = context.l10n;
     final scheme = context.colors;
     final hijri = IslamicCalendar.of(now, offset: hijriOffset);
     final hijriText = context.isArabic
@@ -489,12 +487,6 @@ class _DateHeader extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            greetingFor(l10n, now),
-            style: context.texts.bodyMedium?.copyWith(
-              color: scheme.onSurfaceVariant,
-            ),
-          ),
           Text(
             hijriText,
             style: context.texts.headlineSmall?.copyWith(
@@ -514,7 +506,8 @@ class _DateHeader extends StatelessWidget {
   }
 }
 
-/// The five daily prayers in one row, the next one picked out.
+/// The five daily prayers in one row, the next one picked out, each with a
+/// tick to log it, and a button for the prayer whose time is now.
 class _TodayPrayers extends StatelessWidget {
   const _TodayPrayers({required this.result, required this.now});
 
@@ -525,57 +518,100 @@ class _TodayPrayers extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = context.colors;
     final next = result.next;
+    final prayers = [
+      for (final p in result.prayers)
+        if (p.prayer != PrayerName.sunrise) p,
+    ];
+    // The prayer whose time has come most recently today.
+    final current = prayers.lastWhere(
+      (p) => !p.time.isAfter(now),
+      orElse: () => prayers.first,
+    );
+    final currentDue = !current.time.isAfter(now);
 
     return Card(
       color: scheme.surfaceContainerLow,
       child: Padding(
-        padding: const EdgeInsets.symmetric(
-          vertical: AppSpacing.md,
-          horizontal: AppSpacing.xs,
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.xs,
+          AppSpacing.md,
+          AppSpacing.xs,
+          AppSpacing.xs,
         ),
-        child: Row(
+        child: Column(
           children: [
-            for (final p in result.prayers.where(
-              (p) => p.prayer != PrayerName.sunrise,
-            ))
-              Expanded(
-                child: Builder(
-                  builder: (context) {
-                    final isNext =
-                        next != null &&
-                        next.prayer == p.prayer &&
-                        next.time == p.time;
-                    final passed = !p.time.isAfter(now);
-                    final color = isNext
-                        ? scheme.primary
-                        : passed
-                        ? scheme.onSurfaceVariant
-                        : scheme.onSurface;
-                    return Column(
-                      children: [
-                        Text(
-                          prayerLabel(context, p.prayer),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: context.texts.labelMedium?.copyWith(
-                            color: color,
-                            fontWeight: isNext ? FontWeight.w700 : null,
-                          ),
-                        ),
-                        const SizedBox(height: AppSpacing.xs),
-                        FittedBox(
-                          child: Text(
-                            AppFormat.time(context, p.time),
-                            style: context.texts.bodySmall?.copyWith(
-                              color: color,
-                              fontWeight: isNext ? FontWeight.w700 : null,
+            Row(
+              children: [
+                for (final p in prayers)
+                  Expanded(
+                    child: Builder(
+                      builder: (context) {
+                        final isNext =
+                            next != null &&
+                            next.prayer == p.prayer &&
+                            next.time == p.time;
+                        final passed = !p.time.isAfter(now);
+                        final color = isNext
+                            ? scheme.primary
+                            : passed
+                            ? scheme.onSurfaceVariant
+                            : scheme.onSurface;
+                        return Column(
+                          children: [
+                            Text(
+                              prayerLabel(context, p.prayer),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: context.texts.labelMedium?.copyWith(
+                                color: color,
+                                fontWeight: isNext ? FontWeight.w700 : null,
+                              ),
                             ),
-                          ),
+                            const SizedBox(height: AppSpacing.xs),
+                            FittedBox(
+                              child: Text(
+                                AppFormat.time(context, p.time),
+                                style: context.texts.bodySmall?.copyWith(
+                                  color: color,
+                                  fontWeight: isNext ? FontWeight.w700 : null,
+                                ),
+                              ),
+                            ),
+                            PrayerCheck(
+                              day: now,
+                              prayer: p.prayer,
+                              enabled: passed,
+                              size: 22,
+                            ),
+                          ],
+                        );
+                      },
+                    ),
+                  ),
+              ],
+            ),
+            if (currentDue)
+              ValueListenableBuilder<int>(
+                valueListenable: PrayerTracker.changes,
+                builder: (context, _, _) {
+                  if (PrayerTracker.isDone(now, current.prayer)) {
+                    return const SizedBox.shrink();
+                  }
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                    child: FilledButton.tonalIcon(
+                      key: const Key('home-i-prayed'),
+                      onPressed: () =>
+                          PrayerTracker.toggle(now, current.prayer),
+                      icon: const Icon(Icons.check),
+                      label: Text(
+                        context.l10n.prayedNamed(
+                          prayerLabel(context, current.prayer),
                         ),
-                      ],
-                    );
-                  },
-                ),
+                      ),
+                    ),
+                  );
+                },
               ),
           ],
         ),
@@ -734,7 +770,7 @@ class _EidCard extends StatelessWidget {
 class _Tile {
   const _Tile(this.icon, this.label, this.onTap);
 
-  final IconData icon;
+  final Widget icon;
   final String label;
   final VoidCallback onTap;
 }
@@ -749,9 +785,9 @@ class _QuickGrid extends StatelessWidget {
     final scheme = context.colors;
     // An icon and up to two lines of label. The height follows the phone's
     // font size rather than the tile's width, so a large font is not cut off.
-    final labelStyle = context.texts.labelSmall;
+    final labelStyle = context.texts.labelMedium;
     final lineHeight =
-        (labelStyle?.fontSize ?? 11) * (labelStyle?.height ?? 1.45);
+        (labelStyle?.fontSize ?? 12) * (labelStyle?.height ?? 1.45);
     final labelHeight = MediaQuery.textScalerOf(context).scale(lineHeight * 2);
     return GridView(
       gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
@@ -772,7 +808,13 @@ class _QuickGrid extends StatelessWidget {
                   CircleAvatar(
                     radius: 24,
                     backgroundColor: scheme.primaryContainer,
-                    child: Icon(t.icon, color: scheme.onPrimaryContainer),
+                    child: IconTheme.merge(
+                      data: IconThemeData(
+                        color: scheme.onPrimaryContainer,
+                        size: 24,
+                      ),
+                      child: t.icon,
+                    ),
                   ),
                   const SizedBox(height: AppSpacing.xs),
                   Text(
@@ -882,9 +924,9 @@ class _VerseOfTheDayState extends State<_VerseOfTheDay> {
   }
 }
 
-/// The reader's Quran in one card: today's khatma portion while a khatma is
-/// under way (or its celebration once finished), otherwise the sura they were last reading, otherwise an
-/// invitation to start a khatma.
+/// The reader's Quran: where they stopped, always, and below it today's
+/// khatma portion while a khatma is under way (or its celebration, or the
+/// invitation to start one when there is nothing to continue).
 class _QuranCard extends StatelessWidget {
   const _QuranCard({
     required this.now,
@@ -906,41 +948,129 @@ class _QuranCard extends StatelessWidget {
           ValueListenableBuilder<List<SuraDataModel>>(
             valueListenable: RecentSuras.notifier,
             builder: (context, recent, _) {
-              final Widget child;
-              // Near Ramadan and just after it, the khatma offer comes before
-              // the sura last read.
-              if (plan != null ||
+              final showKhatma =
+                  plan != null ||
                   recent.isEmpty ||
-                  KhatmaCard.hasSeasonalOffer(now, hijriOffset)) {
-                child = KhatmaCard(
-                  now: now,
-                  hijriOffset: hijriOffset,
-                  onOpenPage: onOpenPage,
-                );
-              } else {
-                final sura = recent.first;
-                child = Card(
-                  color: context.colors.surfaceContainer,
-                  child: ListTile(
-                    leading: Icon(
-                      Icons.auto_stories_outlined,
-                      color: context.colors.primary,
+                  KhatmaCard.hasSeasonalOffer(now, hijriOffset);
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (recent.isNotEmpty)
+                    _ContinueReading(
+                      sura: recent.first,
+                      onOpen: () => onOpenSura(recent.first),
                     ),
-                    title: Text(context.l10n.continueWhereLeft),
-                    subtitle: Text(
-                      context.isArabic ? sura.suraNameAR : sura.suraNameEN,
+                  if (recent.isNotEmpty && showKhatma)
+                    const SizedBox(height: AppSpacing.sm),
+                  if (showKhatma)
+                    KhatmaCard(
+                      now: now,
+                      hijriOffset: hijriOffset,
+                      onOpenPage: onOpenPage,
                     ),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => onOpenSura(sura),
-                  ),
-                );
-              }
-              return AnimatedSwitcher(
-                duration: AppDurations.normal,
-                child: child,
+                ],
               );
             },
           ),
+    );
+  }
+}
+
+/// The sura last read, and the mushaf page the reader stopped on when it is
+/// in that sura.
+class _ContinueReading extends StatelessWidget {
+  const _ContinueReading({required this.sura, required this.onOpen});
+
+  final SuraDataModel sura;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = context.colors;
+    final l10n = context.l10n;
+    final name = context.isArabic ? sura.suraNameAR : sura.suraNameEN;
+    final page = LocalStorageServices.getInt(PrefsKeys.lastMushafPage);
+    return FutureBuilder<MushafLayout>(
+      future: page == null ? null : MushafLayout.load(),
+      builder: (context, snap) {
+        final layout = snap.data;
+        final onPage =
+            page != null &&
+            layout != null &&
+            page >= 1 &&
+            page <= MushafLayout.pageCount &&
+            layout.surasOn(page).contains(int.parse(sura.suraID));
+        return Card(
+          color: scheme.surfaceContainer,
+          child: ListTile(
+            leading: Icon(Icons.auto_stories_outlined, color: scheme.primary),
+            title: Text(l10n.continueWhereLeft),
+            subtitle: Text(
+              onPage
+                  ? AppFormat.digits(
+                      context,
+                      l10n.continueReadingPage(name, page),
+                    )
+                  : name,
+            ),
+            trailing: Icon(Icons.play_circle_fill, color: scheme.primary),
+            onTap: onOpen,
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Morning or evening adhkar, whichever is due, with how far they got.
+class _AdhkarCard extends StatelessWidget {
+  const _AdhkarCard({required this.now, required this.onOpen});
+
+  final DateTime now;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = context.colors;
+    final l10n = context.l10n;
+    final morning = AzkarProgress.isMorning(now);
+    return ValueListenableBuilder<int>(
+      valueListenable: AzkarProgress.changes,
+      builder: (context, _, _) {
+        final done = AzkarProgress.isFinished(
+          FeaturedAzkar.morningEvening,
+          now,
+        );
+        final fg = done ? scheme.onSurface : scheme.onTertiaryContainer;
+        return Card(
+          color: done ? scheme.surfaceContainer : scheme.tertiaryContainer,
+          child: ListTile(
+            onTap: onOpen,
+            leading: Icon(
+              done
+                  ? Icons.check_circle
+                  : morning
+                  ? Icons.wb_sunny_outlined
+                  : Icons.nights_stay_outlined,
+              color: done ? scheme.primary : fg,
+            ),
+            title: Text(
+              morning ? l10n.morningAzkarNow : l10n.eveningAzkarNow,
+              style: TextStyle(color: fg, fontWeight: FontWeight.w700),
+            ),
+            subtitle: Text(
+              done ? l10n.homeAdhkarDone : l10n.homeAdhkarDue,
+              style: TextStyle(color: fg),
+            ),
+            trailing: done
+                ? null
+                : FilledButton(
+                    onPressed: onOpen,
+                    child: Text(l10n.homeAdhkarStart),
+                  ),
+          ),
+        );
+      },
     );
   }
 }

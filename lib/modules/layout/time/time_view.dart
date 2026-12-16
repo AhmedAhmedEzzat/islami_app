@@ -6,6 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../core/services/islamic_calendar.dart';
 import '../../../core/services/notification_refresh.dart';
 import '../../../core/services/prayer_times_service.dart';
+import '../../../core/services/prayer_tracker.dart';
 import '../../../core/state/settings_cubit.dart';
 import '../../../core/state/settings_state.dart';
 import '../../../core/theme/app_colors.dart';
@@ -14,8 +15,8 @@ import '../../../core/utils/l10n_ext.dart';
 import '../../../core/utils/prayer_labels.dart';
 import '../../../core/widgets/app_background.dart';
 import '../../../core/widgets/live_clock.dart';
+import '../../../core/widgets/prayer_check.dart';
 import '../../settings/settings_view.dart';
-import 'azkar_section.dart';
 import 'location_sheet.dart';
 import 'next_prayer_card.dart';
 import 'qibla_view.dart';
@@ -200,21 +201,14 @@ class _TimeViewState extends State<TimeView> {
                       result: result,
                       highlightNext: _isToday,
                       settings: settings,
+                      day: _day,
+                      now: _now,
                     ),
                   ),
                 ),
               ),
-              const SizedBox(height: AppSpacing.lg),
-              _Shortcuts(location: _location),
-              const SizedBox(height: AppSpacing.xl),
-              Text(
-                l10n.azkarSection,
-                style: context.texts.titleMedium?.copyWith(
-                  color: context.colors.onSurface,
-                ),
-              ),
               const SizedBox(height: AppSpacing.md),
-              const AzkarSection(),
+              _Shortcuts(location: _location, now: _now),
             ],
           );
         },
@@ -326,7 +320,10 @@ class _DayNavigator extends StatelessWidget {
                     style: context.texts.titleSmall,
                   ),
                   Text(
-                    '${hijri.hDay} ${hijri.longMonthName} ${hijri.hYear}',
+                    AppFormat.digits(
+                      context,
+                      '${hijri.hDay} ${hijri.longMonthName} ${hijri.hYear}',
+                    ),
                     textAlign: TextAlign.center,
                     style: context.texts.bodySmall?.copyWith(
                       color: scheme.primary,
@@ -357,11 +354,15 @@ class _PrayerList extends StatelessWidget {
     required this.result,
     required this.highlightNext,
     required this.settings,
+    required this.day,
+    required this.now,
   });
 
   final PrayerTimesResult result;
   final bool highlightNext;
   final SettingsState settings;
+  final DateTime day;
+  final DateTime now;
 
   @override
   Widget build(BuildContext context) {
@@ -392,7 +393,24 @@ class _PrayerList extends StatelessWidget {
                         )
                       : null,
                   child: ListTile(
-                    leading: Icon(_icon(entry.prayer), color: scheme.primary),
+                    contentPadding: const EdgeInsetsDirectional.only(
+                      start: AppSpacing.xs,
+                      end: AppSpacing.sm,
+                    ),
+                    // Tap the circle to log the prayer; sunrise is not one.
+                    leading: canNotify
+                        ? PrayerCheck(
+                            day: day,
+                            prayer: entry.prayer,
+                            enabled: !entry.time.isAfter(now),
+                          )
+                        : SizedBox.square(
+                            dimension: 48,
+                            child: Icon(
+                              _icon(entry.prayer),
+                              color: scheme.outline,
+                            ),
+                          ),
                     title: Text(
                       prayerLabel(context, entry.prayer),
                       style: TextStyle(
@@ -454,59 +472,50 @@ class _PrayerList extends StatelessWidget {
   };
 }
 
+/// Qibla, the month's timetable and this week's count, as one row of chips.
 class _Shortcuts extends StatelessWidget {
-  const _Shortcuts({required this.location});
+  const _Shortcuts({required this.location, required this.now});
 
   final PrayerLocation location;
+  final DateTime now;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    Widget tile(IconData icon, String label, WidgetBuilder builder) => Expanded(
-      child: Card(
-        color: context.colors.surfaceContainer,
-        child: InkWell(
-          borderRadius: AppRadius.cardRadius,
-          onTap: () => Navigator.push(
-            context,
-            MaterialPageRoute<void>(builder: builder),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
-            child: Column(
-              children: [
-                Icon(icon, color: context.colors.primary),
-                const SizedBox(height: AppSpacing.sm),
-                Text(
-                  label,
-                  textAlign: TextAlign.center,
-                  style: context.texts.labelMedium,
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
+    void open(WidgetBuilder builder) =>
+        Navigator.push(context, MaterialPageRoute<void>(builder: builder));
 
-    return Row(
+    return Wrap(
+      spacing: AppSpacing.sm,
+      runSpacing: AppSpacing.xs,
       children: [
-        tile(
-          Icons.explore_outlined,
-          l10n.qiblaTitle,
-          (_) => QiblaView(location: location),
+        ActionChip(
+          avatar: const Icon(Icons.explore_outlined),
+          label: Text(l10n.qiblaTitle),
+          onPressed: () => open((_) => QiblaView(location: location)),
         ),
-        const SizedBox(width: AppSpacing.sm),
-        tile(
-          Icons.calendar_month_outlined,
-          l10n.monthlyTimetable,
-          (_) => TimetableView(location: location),
+        ActionChip(
+          avatar: const Icon(Icons.calendar_month_outlined),
+          label: Text(l10n.monthlyTimetable),
+          onPressed: () => open((_) => TimetableView(location: location)),
         ),
-        const SizedBox(width: AppSpacing.sm),
-        tile(
-          Icons.check_circle_outline,
-          l10n.prayerTracker,
-          (_) => const TrackerView(),
+        ValueListenableBuilder<int>(
+          valueListenable: PrayerTracker.changes,
+          builder: (context, _, _) {
+            final week = PrayerTracker.week(now);
+            return ActionChip(
+              avatar: const Icon(Icons.check_circle_outline),
+              label: Text(
+                week.outOf == 0
+                    ? l10n.prayerTracker
+                    : AppFormat.digits(
+                        context,
+                        l10n.trackerWeekDays(week.kept, week.outOf),
+                      ),
+              ),
+              onPressed: () => open((_) => const TrackerView()),
+            );
+          },
         ),
       ],
     );

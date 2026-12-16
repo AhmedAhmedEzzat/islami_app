@@ -8,6 +8,7 @@ import '../../../core/services/azkar_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_tokens.dart';
+import '../../../core/utils/app_format.dart';
 import '../../../core/utils/l10n_ext.dart';
 import '../../../core/widgets/app_background.dart';
 import '../../../core/widgets/fitted_sheet.dart';
@@ -35,6 +36,11 @@ class AzkarView extends StatefulWidget {
   static Key counterKey(int zikrId) => ValueKey('zikr-counter-$zikrId');
   static Key referenceKey(int zikrId) => ValueKey('zikr-reference-$zikrId');
 
+  /// The tap area of the one-at-a-time reader.
+  static const Key focusKey = ValueKey('zikr-focus');
+  static const Key nextKey = ValueKey('zikr-next');
+  static const Key previousKey = ValueKey('zikr-previous');
+
   @override
   State<AzkarView> createState() => _AzkarViewState();
 }
@@ -45,6 +51,10 @@ class _AzkarViewState extends State<AzkarView> {
   bool _isLoading = true;
   bool _failed = false;
   double _fontScale = 1;
+  bool _oneAtATime = AzkarProgress.oneAtATime();
+
+  /// The dhikr showing in the one-at-a-time reader.
+  int _current = 0;
 
   /// When the reading started: its counts belong to that session even if it
   /// runs past noon or midnight.
@@ -85,6 +95,11 @@ class _AzkarViewState extends State<AzkarView> {
           _keys
             ..clear()
             ..addAll(List.generate(chapter.items.length, (_) => GlobalKey()));
+          // Open on the first one not yet read this session.
+          final next = chapter.items.indexWhere(
+            (z) => (_remaining[z.id] ?? z.count) > 0,
+          );
+          _current = next < 0 ? 0 : next;
         }
       });
     } catch (_) {
@@ -149,6 +164,16 @@ class _AzkarViewState extends State<AzkarView> {
       AzkarProgress.recordFinished(chapter.id, _openedAt);
       return;
     }
+    if (_oneAtATime) {
+      // On to the next one still to read, after a moment to see it done.
+      final next = _nextUnfinished(index);
+      if (next != null) {
+        Future<void>.delayed(const Duration(milliseconds: 350), () {
+          if (mounted && _current == index) setState(() => _current = next);
+        });
+      }
+      return;
+    }
     // Finished this one: bring the next unfinished dhikr into view.
     for (var i = index + 1; i < chapter.items.length; i++) {
       if ((_remaining[chapter.items[i].id] ?? 0) > 0) {
@@ -164,6 +189,27 @@ class _AzkarViewState extends State<AzkarView> {
         break;
       }
     }
+  }
+
+  /// The first dhikr after [index] still to read, wrapping round.
+  int? _nextUnfinished(int index) {
+    final items = _chapter!.items;
+    for (var k = 1; k < items.length; k++) {
+      final i = (index + k) % items.length;
+      if ((_remaining[items[i].id] ?? 0) > 0) return i;
+    }
+    return null;
+  }
+
+  void _go(int index) {
+    final n = _chapter!.items.length;
+    if (index < 0 || index >= n) return;
+    setState(() => _current = index);
+  }
+
+  void _toggleLayout() {
+    setState(() => _oneAtATime = !_oneAtATime);
+    AzkarProgress.setOneAtATime(_oneAtATime);
   }
 
   void _undo(ZikrModel zikr) {
@@ -324,6 +370,13 @@ class _AzkarViewState extends State<AzkarView> {
         ),
         actions: [
           IconButton(
+            tooltip: _oneAtATime ? l10n.azkarShowList : l10n.azkarShowOne,
+            icon: Icon(
+              _oneAtATime ? Icons.view_agenda_outlined : Icons.crop_portrait,
+            ),
+            onPressed: chapter == null ? null : _toggleLayout,
+          ),
+          IconButton(
             tooltip: l10n.azkarTextSize,
             icon: const Icon(Icons.format_size),
             onPressed: chapter == null ? null : _pickFontScale,
@@ -375,6 +428,7 @@ class _AzkarViewState extends State<AzkarView> {
     }
     final allDone = _doneCount == chapter.items.length;
     final twiceDaily = chapter.id == FeaturedAzkar.morningEvening;
+    if (_oneAtATime) return _buildOne(chapter, twiceDaily, allDone);
 
     return ListView.separated(
       controller: _scroll,
@@ -432,6 +486,211 @@ class _AzkarViewState extends State<AzkarView> {
           ),
         );
       },
+    );
+  }
+
+  /// One dhikr at a time: the whole card counts a tap, and Previous, Undo
+  /// and Next sit below it.
+  Widget _buildOne(AzkarChapter chapter, bool twiceDaily, bool allDone) {
+    final l10n = context.l10n;
+    final scheme = context.colors;
+    final n = chapter.items.length;
+    final index = _current.clamp(0, n - 1);
+    final zikr = chapter.items[index];
+    final left = _remaining[zikr.id] ?? zikr.count;
+    final done = left == 0;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.lg,
+          AppSpacing.md,
+          AppSpacing.lg,
+          AppSpacing.md,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (twiceDaily) ...[
+              _SessionBanner(
+                icon: AzkarProgress.isMorning(_openedAt)
+                    ? Icons.wb_sunny_outlined
+                    : Icons.nights_stay_outlined,
+                text: AzkarProgress.isMorning(_openedAt)
+                    ? l10n.azkarMorningNow
+                    : l10n.azkarEveningNow,
+              ),
+              const SizedBox(height: AppSpacing.sm),
+            ],
+            Text(
+              AppFormat.digits(context, l10n.azkarOneOf(index + 1, n)),
+              style: context.texts.labelLarge?.copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            Expanded(
+              child: AnimatedSwitcher(
+                duration: reduceMotion ? Duration.zero : AppDurations.fast,
+                child: Card(
+                  key: ValueKey(zikr.id),
+                  color: done
+                      ? scheme.surfaceContainerHighest
+                      : scheme.surfaceContainerLow,
+                  clipBehavior: Clip.antiAlias,
+                  child: Semantics(
+                    hint: l10n.azkarCardHint,
+                    child: InkWell(
+                      key: AzkarView.focusKey,
+                      onTap: () => _tap(index),
+                      onLongPress: () => _showActions(zikr),
+                      child: Padding(
+                        padding: const EdgeInsets.all(AppSpacing.lg),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Expanded(
+                              child: Center(
+                                child: SingleChildScrollView(
+                                  child: Text(
+                                    zikr.text,
+                                    textDirection: TextDirection.rtl,
+                                    textAlign: TextAlign.center,
+                                    style: _zikrStyle(context, _fontScale),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: AppSpacing.sm),
+                            Text(
+                              l10n.zikrReference(zikr.id),
+                              key: AzkarView.referenceKey(zikr.id),
+                              textAlign: TextAlign.center,
+                              style: context.texts.labelMedium?.copyWith(
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                            const SizedBox(height: AppSpacing.sm),
+                            Row(
+                              children: [
+                                IconButton(
+                                  tooltip: l10n.azkarCardActions,
+                                  icon: const Icon(Icons.more_horiz),
+                                  onPressed: () => _showActions(zikr),
+                                ),
+                                const Spacer(),
+                                _BigCounter(zikr: zikr, remaining: left),
+                                const Spacer(),
+                                _FavouriteButton(id: zikr.id),
+                              ],
+                            ),
+                            if (allDone) ...[
+                              const SizedBox(height: AppSpacing.sm),
+                              Text(
+                                l10n.azkarCompleted,
+                                textAlign: TextAlign.center,
+                                style: context.texts.titleMedium?.copyWith(
+                                  color: scheme.primary,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    key: AzkarView.previousKey,
+                    onPressed: index == 0 ? null : () => _go(index - 1),
+                    child: Text(
+                      l10n.azkarPrevious,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: left < zikr.count ? () => _undo(zikr) : null,
+                    child: Text(
+                      l10n.undo,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: FilledButton(
+                    key: AzkarView.nextKey,
+                    onPressed: index == n - 1 ? null : () => _go(index + 1),
+                    child: Text(
+                      l10n.azkarNext,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The count in the one-at-a-time reader: a ring that fills as it goes down.
+class _BigCounter extends StatelessWidget {
+  const _BigCounter({required this.zikr, required this.remaining});
+
+  final ZikrModel zikr;
+  final int remaining;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = context.colors;
+    final l10n = context.l10n;
+    final total = zikr.count;
+    final done = remaining == 0;
+    return Semantics(
+      label: done ? l10n.azkarDone : l10n.azkarRemaining(remaining),
+      excludeSemantics: true,
+      child: SizedBox.square(
+        key: AzkarView.counterKey(zikr.id),
+        dimension: 72,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            SizedBox.expand(
+              child: CircularProgressIndicator(
+                value: (total - remaining) / total,
+                strokeWidth: 6,
+                strokeCap: StrokeCap.round,
+                backgroundColor: scheme.surfaceContainerHighest,
+              ),
+            ),
+            done
+                ? Icon(Icons.check, color: scheme.primary, size: 32)
+                : Text(
+                    AppFormat.number(context, remaining),
+                    style: context.texts.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+          ],
+        ),
+      ),
     );
   }
 }
