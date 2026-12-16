@@ -63,7 +63,9 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUp(() async {
-    SharedPreferences.setMockInitialValues({});
+    // These tests read the chapter as a list; the one-at-a-time reader has
+    // its own group below.
+    SharedPreferences.setMockInitialValues({AzkarProgress.oneAtATimeKey: false});
     await LocalStorageServices.init();
     DailyDeeds.changes.value++;
     AzkarFavourites.reload();
@@ -278,6 +280,51 @@ void main() {
       final chapter = await _bundled(tester, 2);
       await tester.scrollUntilVisible(find.text(azkarTitlesEn[2]!), 300, scrollable: find.byType(Scrollable).first);
       expect(find.text(chapter.title), findsOneWidget);
+    });
+  });
+
+  group('one dhikr at a time', () {
+    setUp(() => AzkarProgress.setOneAtATime(true));
+
+    testWidgets('the whole card counts, then the next dhikr comes up', (tester) async {
+      final chapter = await _bundled(tester, FeaturedAzkar.sleep);
+      final first = chapter.items.first;
+      final second = chapter.items[1];
+      await _pumpReader(tester, AzkarView(chapterId: chapter.id));
+      expect(find.text('Dhikr 1 of ${chapter.items.length}'), findsOneWidget);
+
+      for (var i = 0; i < first.count; i++) {
+        await tester.tap(find.byKey(AzkarView.focusKey));
+        await tester.pump();
+      }
+      expect(AzkarProgress.load(chapter.id, DateTime.now())?[first.id], 0);
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpAndSettle();
+      expect(find.byKey(AzkarView.referenceKey(second.id)), findsOneWidget);
+      expect(find.text('Dhikr 2 of ${chapter.items.length}'), findsOneWidget);
+    });
+
+    testWidgets('previous and next move between adhkar, and the list is one tap away', (tester) async {
+      final chapter = await _bundled(tester, FeaturedAzkar.sleep);
+      await _pumpReader(tester, AzkarView(chapterId: chapter.id));
+      await tester.tap(find.byKey(AzkarView.nextKey));
+      await tester.pumpAndSettle();
+      expect(find.byKey(AzkarView.referenceKey(chapter.items[1].id)), findsOneWidget);
+      await tester.tap(find.byKey(AzkarView.previousKey));
+      await tester.pumpAndSettle();
+      expect(find.byKey(AzkarView.referenceKey(chapter.items.first.id)), findsOneWidget);
+
+      await tester.tap(_tooltip('Show as a list'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(AzkarView.cardKey(chapter.items.first.id)), findsOneWidget);
+      expect(AzkarProgress.oneAtATime(), isFalse);
+    });
+
+    testWidgets('opens on the first dhikr not yet read', (tester) async {
+      final chapter = await _bundled(tester, FeaturedAzkar.sleep);
+      await AzkarProgress.save(chapter.id, DateTime.now(), {chapter.items.first.id: 0});
+      await _pumpReader(tester, AzkarView(chapterId: chapter.id));
+      expect(find.byKey(AzkarView.referenceKey(chapter.items[1].id)), findsOneWidget);
     });
   });
 

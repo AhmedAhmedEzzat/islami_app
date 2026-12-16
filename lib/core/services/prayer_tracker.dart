@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart';
+
 import '../constants/prefs_keys.dart';
 import 'day_modes.dart';
 import 'prayer_times_service.dart';
@@ -18,6 +20,10 @@ abstract final class PrayerTracker {
   ];
 
   static const int _all = 0x1F;
+
+  /// Bumped whenever a prayer is logged or unlogged, so Home, the Prayer tab
+  /// and the tracker show the same ticks.
+  static final ValueNotifier<int> changes = ValueNotifier(0);
 
   static DateTime _day(DateTime d) => DateTime(d.year, d.month, d.day);
 
@@ -43,6 +49,7 @@ abstract final class PrayerTracker {
     if (bit < 0) return; // Sunrise is not a prayer to log.
     final mask = maskFor(day) ^ (1 << bit);
     await LocalStorageServices.setInt(PrefsKeys.prayerLog(_day(day)), mask);
+    changes.value++;
     // Completing today is a good moment to ask for a rating, counted once a
     // day however often a prayer is unticked and ticked again.
     final key = PrefsKeys.prayerLog(_day(day));
@@ -71,7 +78,8 @@ abstract final class PrayerTracker {
 
   /// The [days] calendar days ending with [today], oldest first.
   static List<DateTime> lastDays(DateTime today, int days) => [
-    for (var i = days - 1; i >= 0; i--) DateTime(today.year, today.month, today.day - i),
+    for (var i = days - 1; i >= 0; i--)
+      DateTime(today.year, today.month, today.day - i),
   ];
 
   /// On how many of the [days] days ending with [today] [prayer] was logged.
@@ -177,7 +185,11 @@ abstract final class PrayerTracker {
 
   /// On how many of the [days] days ending with [today] [prayer] was
   /// logged, out of the days that were not excused.
-  static ({int done, int outOf}) prayerDays(PrayerName prayer, DateTime today, int days) {
+  static ({int done, int outOf}) prayerDays(
+    PrayerName prayer,
+    DateTime today,
+    int days,
+  ) {
     var done = 0;
     var outOf = 0;
     for (final d in lastDays(today, days)) {

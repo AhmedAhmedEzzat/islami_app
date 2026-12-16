@@ -1439,5 +1439,18 @@
   "remindersSampleBody": "Time for the evening adhkar. Tap to start.",
   "remindersStepMore": "More reminders, like Duha, the night prayer and the white days, are in Settings, under Reminders.",
   "remindersKahfSubtitle": "On Friday morning",
-  "remindersFastingTitle": "Fasting Mondays and Thursdays"
+  "remindersFastingTitle": "Fasting Mondays and Thursdays",
+  "tasbehTapAnywhere": "Tap anywhere here to count. A light buzz marks every 33.",
+  "prayerCheckLabel": "{prayer} prayed",
+  "prayedNamed": "I prayed {prayer}",
+  "homeAdhkarDue": "It is their time now, about 5 minutes",
+  "homeAdhkarDone": "Done for today. May Allah accept it.",
+  "homeAdhkarStart": "Start",
+  "homeAdhkarOpen": "Open",
+  "continueReadingPage": "{sura} · page {page}",
+  "azkarShowList": "Show as a list",
+  "azkarShowOne": "Show one at a time",
+  "azkarOneOf": "Dhikr {n} of {total}",
+  "azkarPrevious": "Previous",
+  "azkarNext": "Next"
 }

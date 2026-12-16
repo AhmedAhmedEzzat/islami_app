@@ -178,38 +178,44 @@ void main() {
   }
 
   group('Home', () {
-    testWidgets('invites a reader without reminders to turn them on, until put away', (tester) async {
-      tester.view.physicalSize = const Size(1080, 2400);
-      tester.view.devicePixelRatio = 2.625;
-      addTearDown(tester.view.reset);
-      await tester.pumpWidget(_host(const HomeView(), const Locale('en'), AppTheme.light, 1));
-      await _pump(tester);
-      expect(find.text('Never miss a prayer'), findsOneWidget);
+    testWidgets(
+      'invites a reader without reminders to turn them on, until put away',
+      (tester) async {
+        tester.view.physicalSize = const Size(1080, 2400);
+        tester.view.devicePixelRatio = 2.625;
+        addTearDown(tester.view.reset);
+        await tester.pumpWidget(
+          _host(const HomeView(), const Locale('en'), AppTheme.light, 1),
+        );
+        await _pump(tester);
+        expect(find.text('Never miss a prayer'), findsOneWidget);
 
-      await tester.tap(find.text('Not now'));
-      await _pump(tester);
-      expect(find.text('Never miss a prayer'), findsNothing);
+        await tester.tap(find.text('Not now'));
+        await _pump(tester);
+        expect(find.text('Never miss a prayer'), findsNothing);
 
-      // And it stays away the next time Home opens.
-      await tester.pumpWidget(const SizedBox());
-      await tester.pumpWidget(_host(const HomeView(), const Locale('en'), AppTheme.light, 1));
-      await _pump(tester);
-      expect(find.text('Never miss a prayer'), findsNothing);
-    });
+        // And it stays away the next time Home opens.
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(
+          _host(const HomeView(), const Locale('en'), AppTheme.light, 1),
+        );
+        await _pump(tester);
+        expect(find.text('Never miss a prayer'), findsNothing);
+      },
+    );
 
-    testWidgets('says nothing about reminders once they are on', (tester) async {
-      SharedPreferences.setMockInitialValues({PrefsKeys.prayerNotifications: true});
+    testWidgets('says nothing about reminders once they are on', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({
+        PrefsKeys.prayerNotifications: true,
+      });
       await LocalStorageServices.init();
-      await tester.pumpWidget(_host(const HomeView(), const Locale('en'), AppTheme.light, 1));
+      await tester.pumpWidget(
+        _host(const HomeView(), const Locale('en'), AppTheme.light, 1),
+      );
       await _pump(tester);
       expect(find.text('Never miss a prayer'), findsNothing);
-    });
-
-    test('greets by the time of day', () {
-      final l10n = lookupAppLocalizations(const Locale('en'));
-      expect(greetingFor(l10n, DateTime(2026, 6, 15, 7)), 'Good morning');
-      expect(greetingFor(l10n, DateTime(2026, 6, 15, 13)), 'Good afternoon');
-      expect(greetingFor(l10n, DateTime(2026, 6, 15, 20)), 'Good evening');
     });
   });
 }

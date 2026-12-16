@@ -672,5 +672,18 @@
   "remindersSampleBody": "حان وقت أذكار المساء. اضغط للبدء.",
   "remindersStepMore": "باقي التذكيرات، مثل الضحى وقيام الليل والأيام البيض، في الإعدادات ← التذكيرات",
   "remindersKahfSubtitle": "صباح الجمعة",
-  "remindersFastingTitle": "صيام الاثنين والخميس"
+  "remindersFastingTitle": "صيام الاثنين والخميس",
+  "tasbehTapAnywhere": "اضغط في أي مكان هنا للعد، واهتزاز خفيف عند كل ٣٣.",
+  "prayerCheckLabel": "تمّت صلاة {prayer}",
+  "prayedNamed": "صلّيت {prayer}",
+  "homeAdhkarDue": "وقتها الآن، نحو ٥ دقائق",
+  "homeAdhkarDone": "تمّت اليوم، تقبّل الله",
+  "homeAdhkarStart": "ابدأ",
+  "homeAdhkarOpen": "افتح",
+  "continueReadingPage": "{sura} · صفحة {page}",
+  "azkarShowList": "عرض كقائمة",
+  "azkarShowOne": "عرض ذكر واحد في كل مرة",
+  "azkarOneOf": "الذكر {n} من {total}",
+  "azkarPrevious": "السابق",
+  "azkarNext": "التالي"
 }

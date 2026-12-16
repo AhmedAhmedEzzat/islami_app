@@ -26,6 +26,8 @@ class AzkarTabView extends StatelessWidget {
             ),
             const Expanded(
               child: TabBarView(
+                // A sideways swipe while counting would leave the counter.
+                physics: NeverScrollableScrollPhysics(),
                 children: [
                   AzkarIndexView(embedded: true),
                   TasbehView(embedded: true),
