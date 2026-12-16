@@ -32,24 +32,27 @@ import 'core/state/settings_state.dart';
 import 'core/theme/app_theme.dart';
 import 'modules/layout/layout_view.dart';
 import 'modules/layout/onboarding/on_boarding_screen.dart';
-import 'modules/splash/splash_view.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await LocalStorageServices.init();
-  // Required before DateFormat can render Arabic month and day names.
-  await initializeDateFormatting();
 
   // Loaded before runApp so the first frame is already in the right theme.
   final settings = SettingsCubit()..load();
 
-  // Juz, hizb, page and sajda data: small, and the mushaf needs it on its
-  // first frame.
-  await QuranMeta.load();
+  // Side by side rather than one after the other: none waits on another,
+  // and the first frame waits on the slowest of them, not on all in turn.
+  await Future.wait([
+    // Required before DateFormat can render Arabic month and day names.
+    initializeDateFormatting(),
+    // Juz, hizb, page and sajda data: small, and the mushaf needs it on its
+    // first frame.
+    QuranMeta.load(),
+    PrayerNotificationService.init(),
+  ]);
   // Its notifier was built before storage was ready.
   HadethFavourites.reload();
   AzkarFavourites.reload();
-  await PrayerNotificationService.init();
   ReviewPrompt.noteLaunch();
   // Recitation and radio are "music" to the OS: they pause for a phone call
   // and resume after, and other apps duck rather than talk over them.
@@ -193,11 +196,14 @@ class SakinaApp extends StatelessWidget {
                 theme: AppTheme.light,
                 darkTheme: AppTheme.dark,
                 themeMode: state.themeMode,
+                // Straight to the app: the system's launch screen already
+                // shows the mark while it loads, and a second, animated one
+                // kept everyone who opens the app for a prayer time waiting
+                // 1.4 seconds more each time.
                 initialRoute: isFirstTime
                     ? OnBoardingScreen.routeName
-                    : SplashView.routeName,
+                    : LayoutView.routeName,
                 routes: {
-                  SplashView.routeName: (_) => const SplashView(),
                   OnBoardingScreen.routeName: (_) => const OnBoardingScreen(),
                   LayoutView.routeName: (_) => const LayoutView(),
                 },

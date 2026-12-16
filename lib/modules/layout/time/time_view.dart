@@ -16,6 +16,7 @@ import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/l10n_ext.dart';
 import '../../../core/utils/prayer_labels.dart';
 import '../../../core/widgets/app_background.dart';
+import '../../../core/widgets/live_clock.dart';
 import '../../settings/settings_view.dart';
 import 'azkar_section.dart';
 import 'location_sheet.dart';
@@ -47,7 +48,10 @@ class _TimeViewState extends State<TimeView> {
     _refreshLocation();
     _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
       // The tab stays mounted behind the others; only tick while visible.
-      if (mounted && _visible) setState(_tick);
+      // Times show to the minute; the countdown ticks on its own.
+      if (mounted && _visible && minuteChanged(DateTime.now(), _now)) {
+        setState(_tick);
+      }
     });
   }
 

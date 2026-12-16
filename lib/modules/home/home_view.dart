@@ -30,6 +30,7 @@ import '../../core/utils/prayer_labels.dart';
 import '../../core/services/khatma.dart';
 import '../../core/widgets/app_background.dart';
 import '../../core/widgets/fade_slide_in.dart';
+import '../../core/widgets/live_clock.dart';
 import '../../core/widgets/share_card.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../models/hadeth_data_model.dart';
@@ -74,7 +75,11 @@ class _HomeViewState extends State<HomeView> {
     if (!_location.isManual) _refreshLocation();
     _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
       // Home stays mounted behind the other tabs; only tick while visible.
-      if (mounted && _visible) setState(_tick);
+      // The cards show times to the minute, so Home is rebuilt once a minute;
+      // the countdowns in seconds tick on their own (LiveClock).
+      if (mounted && _visible && minuteChanged(DateTime.now(), _now)) {
+        setState(_tick);
+      }
     });
   }
 
@@ -604,10 +609,13 @@ class _RamadanCard extends StatelessWidget {
             Row(children: [cell(l10n.imsak, imsak), cell(l10n.iftar, iftar)]),
             if (fasting) ...[
               const SizedBox(height: AppSpacing.sm),
-              Text(
-                l10n.iftarIn(formatCountdown(iftar.difference(now))),
-                style: context.texts.bodyMedium?.copyWith(
-                  color: scheme.onSecondaryContainer,
+              LiveClock(
+                now: now,
+                builder: (context, now) => Text(
+                  l10n.iftarIn(formatCountdown(iftar.difference(now))),
+                  style: context.texts.bodyMedium?.copyWith(
+                    color: scheme.onSecondaryContainer,
+                  ),
                 ),
               ),
             ],
