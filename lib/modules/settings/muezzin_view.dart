@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../core/widgets/fitted_sheet.dart';
 import '../../core/constants/muezzins.dart';
+import '../../core/services/adhan_preview.dart';
 import '../../core/services/adhan_sounds.dart';
 import '../../core/services/notification_refresh.dart';
 import '../../core/services/prayer_notification_service.dart';
@@ -24,6 +25,20 @@ class MuezzinView extends StatefulWidget {
 
 class _MuezzinViewState extends State<MuezzinView> {
   late final Future<bool> _canPickFile = AdhanSounds.canPickFile();
+
+  @override
+  void dispose() {
+    AdhanPreview.stop();
+    super.dispose();
+  }
+
+  Future<void> _preview(String key, Uri uri) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final failed = context.l10n.adhanPreviewFailed;
+    if (!await AdhanPreview.toggle(key, uri)) {
+      messenger.showSnackBar(SnackBar(content: Text(failed)));
+    }
+  }
 
   /// Asks where to choose from, then lets the user choose.
   Future<void> _choose({required bool fajr}) async {
@@ -105,6 +120,12 @@ class _MuezzinViewState extends State<MuezzinView> {
                     title: Text(
                       m == Muezzins.standard ? l10n.muezzinDefault : (context.isArabic ? m.nameAr : m.nameEn),
                     ),
+                    secondary: AdhanSounds.supported
+                        ? _PlayButton(
+                            previewKey: m.id,
+                            onPressed: () => _preview(m.id, AdhanPreview.bundledUri(m)),
+                          )
+                        : null,
                   ),
                 _Header(l10n.customAdhanTitle),
                 if (!AdhanSounds.supported)
@@ -138,6 +159,8 @@ class _MuezzinViewState extends State<MuezzinView> {
                       title: Text(custom.title.isEmpty ? l10n.customAdhanTitle : custom.title),
                       subtitle: Text(l10n.customAdhanFourPrayers),
                       secondary: _SoundActions(
+                        previewKey: Muezzins.customId,
+                        onPlay: () => _preview(Muezzins.customId, Uri.parse(custom.uri)),
                         onChange: () => _choose(fajr: false),
                         onRemove: () => cubit.setCustomAdhan(null),
                       ),
@@ -149,6 +172,8 @@ class _MuezzinViewState extends State<MuezzinView> {
                       trailing: state.customFajrAdhan == null
                           ? TextButton(onPressed: () => _choose(fajr: true), child: Text(l10n.chooseRecordingShort))
                           : _SoundActions(
+                              previewKey: 'custom-fajr',
+                              onPlay: () => _preview('custom-fajr', Uri.parse(state.customFajrAdhan!.uri)),
                               onChange: () => _choose(fajr: true),
                               onRemove: () => cubit.setCustomAdhan(null, fajr: true),
                             ),
@@ -188,10 +213,39 @@ class _Header extends StatelessWidget {
   );
 }
 
-/// Change or remove one of the user's recordings.
-class _SoundActions extends StatelessWidget {
-  const _SoundActions({required this.onChange, required this.onRemove});
+/// Plays a few seconds of a voice, or stops it.
+class _PlayButton extends StatelessWidget {
+  const _PlayButton({required this.previewKey, required this.onPressed});
 
+  final String previewKey;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<String?>(
+    valueListenable: AdhanPreview.playing,
+    builder: (context, playing, _) {
+      final on = playing == previewKey;
+      return IconButton(
+        key: Key('adhan-preview-$previewKey'),
+        tooltip: on ? context.l10n.adhanPreviewStop : context.l10n.adhanPreviewPlay,
+        icon: Icon(on ? Icons.stop_circle_outlined : Icons.play_circle_outline),
+        onPressed: onPressed,
+      );
+    },
+  );
+}
+
+/// Listen to, change or remove one of the user's recordings.
+class _SoundActions extends StatelessWidget {
+  const _SoundActions({
+    required this.previewKey,
+    required this.onPlay,
+    required this.onChange,
+    required this.onRemove,
+  });
+
+  final String previewKey;
+  final VoidCallback onPlay;
   final VoidCallback onChange;
   final VoidCallback onRemove;
 
@@ -199,6 +253,7 @@ class _SoundActions extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
+      _PlayButton(previewKey: previewKey, onPressed: onPlay),
       IconButton(tooltip: context.l10n.changeRecording, icon: const Icon(Icons.edit_outlined), onPressed: onChange),
       IconButton(tooltip: context.l10n.removeRecording, icon: const Icon(Icons.delete_outline), onPressed: onRemove),
     ],

@@ -16,6 +16,7 @@ import '../layout/time/qibla_view.dart';
 import '../layout/time/tracker_view.dart';
 import '../settings/settings_view.dart';
 import 'calendar_view.dart';
+import 'date_converter_view.dart';
 import 'hifz_view.dart';
 import 'listen_view.dart';
 import 'duas_view.dart';
@@ -39,49 +40,80 @@ class MoreView extends StatelessWidget {
       ),
     );
 
-    final tiles = <(IconData, String, VoidCallback)>[
-      (Icons.flag_outlined, l10n.khatmaTitle, () => push(const KhatmaView())),
-      (Icons.task_alt, l10n.deedsTitle, () => push(const DailyDeedsView())),
+    // Grouped by what people come for: something to read each day,
+    // something they keep track of, and tools they reach for now and then.
+    final groups = <(String, List<(IconData, String, VoidCallback)>)>[
       (
-        Icons.format_quote_outlined,
-        l10n.hadethTitle,
-        () => push(const HadethView()),
+        l10n.moreGroupDaily,
+        [
+          (
+            Icons.format_quote_outlined,
+            l10n.hadethTitle,
+            () => push(const HadethView()),
+          ),
+          (
+            Icons.volunteer_activism_outlined,
+            l10n.duasTitle,
+            () => push(const DuasView()),
+          ),
+          (
+            Icons.auto_awesome_outlined,
+            l10n.namesTitle,
+            () => push(const NamesView()),
+          ),
+        ],
       ),
       (
-        Icons.volunteer_activism_outlined,
-        l10n.duasTitle,
-        () => push(const DuasView()),
+        l10n.moreGroupTrack,
+        [
+          (
+            Icons.check_circle_outline,
+            l10n.prayerTracker,
+            () => push(const TrackerView()),
+          ),
+          (
+            Icons.flag_outlined,
+            l10n.khatmaTitle,
+            () => push(const KhatmaView()),
+          ),
+          (Icons.task_alt, l10n.deedsTitle, () => push(const DailyDeedsView())),
+          (
+            Icons.psychology_outlined,
+            l10n.hifzTitle,
+            () => push(const HifzView()),
+          ),
+        ],
       ),
       (
-        Icons.auto_awesome_outlined,
-        l10n.namesTitle,
-        () => push(const NamesView()),
-      ),
-      (
-        Icons.radio_outlined,
-        l10n.radioTitle,
-        () => push(const RadioView(), name: RadioView.routeName),
-      ),
-      (
-        Icons.calendar_month_outlined,
-        l10n.calendarTitle,
-        () => push(const CalendarView()),
-      ),
-      (
-        Icons.explore_outlined,
-        l10n.qiblaTitle,
-        () => push(QiblaView(location: PrayerTimesService.currentLocation())),
-      ),
-      (
-        Icons.check_circle_outline,
-        l10n.prayerTracker,
-        () => push(const TrackerView()),
-      ),
-      (Icons.psychology_outlined, l10n.hifzTitle, () => push(const HifzView())),
-      (
-        Icons.headphones_outlined,
-        l10n.listenTitle,
-        () => push(const ListenView()),
+        l10n.moreGroupTools,
+        [
+          (
+            Icons.calendar_month_outlined,
+            l10n.calendarTitle,
+            () => push(const CalendarView()),
+          ),
+          (
+            Icons.swap_horiz_rounded,
+            l10n.dateConverter,
+            () => push(const DateConverterView()),
+          ),
+          (
+            Icons.headphones_outlined,
+            l10n.listenTitle,
+            () => push(const ListenView()),
+          ),
+          (
+            Icons.radio_outlined,
+            l10n.radioTitle,
+            () => push(const RadioView(), name: RadioView.routeName),
+          ),
+          (
+            Icons.explore_outlined,
+            l10n.qiblaTitle,
+            () =>
+                push(QiblaView(location: PrayerTimesService.currentLocation())),
+          ),
+        ],
       ),
     ];
 
@@ -95,42 +127,41 @@ class MoreView extends StatelessWidget {
           AppSpacing.xl,
         ),
         children: [
-          GridView(
-            // An icon and up to two lines of label: as tall as the phone's
-            // font size needs, not a fixed share of the width.
-            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
-              mainAxisSpacing: AppSpacing.sm,
-              crossAxisSpacing: AppSpacing.sm,
-              mainAxisExtent: 60 + MediaQuery.textScalerOf(context).scale(44),
-            ),
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            children: [
-              for (final (icon, label, onTap) in tiles)
-                Card(
-                  color: context.colors.surfaceContainer,
-                  child: InkWell(
-                    borderRadius: AppRadius.cardRadius,
-                    onTap: onTap,
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(icon, size: 28, color: context.colors.primary),
-                        const SizedBox(height: AppSpacing.sm),
-                        Text(
-                          label,
-                          textAlign: TextAlign.center,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: context.texts.labelLarge,
-                        ),
-                      ],
-                    ),
+          for (final (heading, tiles) in groups) ...[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.xs,
+                AppSpacing.md,
+                AppSpacing.xs,
+                AppSpacing.sm,
+              ),
+              child: Semantics(
+                header: true,
+                child: Text(
+                  heading,
+                  style: context.texts.titleSmall?.copyWith(
+                    color: context.colors.primary,
                   ),
                 ),
-            ],
-          ),
+              ),
+            ),
+            GridView(
+              // An icon and up to two lines of label: as tall as the phone's
+              // font size needs, not a fixed share of the width.
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 3,
+                mainAxisSpacing: AppSpacing.sm,
+                crossAxisSpacing: AppSpacing.sm,
+                mainAxisExtent: 56 + MediaQuery.textScalerOf(context).scale(40),
+              ),
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              children: [
+                for (final (icon, label, onTap) in tiles)
+                  _MoreTile(icon: icon, label: label, onTap: onTap),
+              ],
+            ),
+          ],
           const SizedBox(height: AppSpacing.lg),
           Card(
             color: context.colors.surfaceContainerLow,
@@ -179,6 +210,46 @@ class MoreView extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _MoreTile extends StatelessWidget {
+  const _MoreTile({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      color: context.colors.surfaceContainer,
+      child: InkWell(
+        borderRadius: AppRadius.cardRadius,
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 26, color: context.colors.primary),
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                label,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: context.texts.labelMedium,
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

@@ -685,5 +685,13 @@
   "azkarShowOne": "عرض ذكر واحد في كل مرة",
   "azkarOneOf": "الذكر {n} من {total}",
   "azkarPrevious": "السابق",
-  "azkarNext": "التالي"
+  "azkarNext": "التالي",
+  "moreGroupDaily": "كل يوم",
+  "moreGroupTrack": "متابعة",
+  "moreGroupTools": "أدوات",
+  "appearanceSection": "المظهر",
+  "settingsBatterySubtitle": "اسمح لسكينة بالعمل في الخلفية حتى لا يوقف توفير البطارية الأذان.",
+  "adhanPreviewPlay": "استمع",
+  "adhanPreviewStop": "إيقاف",
+  "adhanPreviewFailed": "تعذّر تشغيل هذا التسجيل."
 }

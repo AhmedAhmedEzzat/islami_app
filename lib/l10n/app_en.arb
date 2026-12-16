@@ -1452,5 +1452,13 @@
   "azkarShowOne": "Show one at a time",
   "azkarOneOf": "Dhikr {n} of {total}",
   "azkarPrevious": "Previous",
-  "azkarNext": "Next"
+  "azkarNext": "Next",
+  "moreGroupDaily": "Every day",
+  "moreGroupTrack": "Keep track",
+  "moreGroupTools": "Tools",
+  "appearanceSection": "Appearance",
+  "settingsBatterySubtitle": "Let Sakina run in the background so the adhan is not stopped by battery saving.",
+  "adhanPreviewPlay": "Listen",
+  "adhanPreviewStop": "Stop",
+  "adhanPreviewFailed": "This recording could not be played."
 }
