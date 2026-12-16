@@ -136,6 +136,14 @@ class _VerseSheetState extends State<VerseSheet> {
     final l10n = context.l10n;
     final meta = QuranMeta.instance;
     final isSajda = meta?.isSajda(_ref) ?? false;
+    // The size picked under Aa in the reader applies here too, so the tafsir
+    // is never smaller than the page it was opened from.
+    final scale = context
+        .select<SettingsCubit, double>((c) => c.state.quranFontScale)
+        .clamp(0.8, 2.0)
+        .toDouble();
+    final body = context.texts.bodyLarge;
+    final bodySize = (body?.fontSize ?? 16) * scale;
 
     return ListView(
       controller: widget.scrollController,
@@ -190,7 +198,7 @@ class _VerseSheetState extends State<VerseSheet> {
             textDirection: TextDirection.rtl,
             style: TextStyle(
               fontFamily: 'AmiriQuran',
-              fontSize: 22,
+              fontSize: 22 * scale,
               height: 2.0,
               color: context.sakina.verseText,
             ),
@@ -282,7 +290,7 @@ class _VerseSheetState extends State<VerseSheet> {
               key: VerseSheet.tafsirTextKey,
               textDirection: TextDirection.rtl,
               textAlign: TextAlign.justify,
-              style: context.texts.bodyLarge?.copyWith(height: 1.9),
+              style: body?.copyWith(height: 1.9, fontSize: bodySize),
             );
           },
         ),
@@ -320,7 +328,7 @@ class _VerseSheetState extends State<VerseSheet> {
             return Text(
               list[_ayah - 1],
               textDirection: TextDirection.ltr,
-              style: context.texts.bodyLarge?.copyWith(height: 1.6),
+              style: body?.copyWith(height: 1.6, fontSize: bodySize),
             );
           },
         ),

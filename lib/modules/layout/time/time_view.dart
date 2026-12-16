@@ -179,7 +179,7 @@ class _TimeViewState extends State<TimeView> {
               ),
               const SizedBox(height: AppSpacing.md),
               if (_isToday && result.next != null) ...[
-                NextPrayerCard(result: result, now: _now),
+                NextPrayerCard(result: result, now: _now, ring: true),
                 const SizedBox(height: AppSpacing.md),
               ],
               // Swipe sideways for the day before or after, as with the

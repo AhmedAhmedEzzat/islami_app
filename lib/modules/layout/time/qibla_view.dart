@@ -561,7 +561,10 @@ class _Compass extends StatelessWidget {
                 child: Stack(
                   alignment: Alignment.center,
                   children: [
-                    CustomPaint(
+                    // The dial only turns, so it is painted once and moved as a
+                    // layer, not repainted on every compass reading.
+                    RepaintBoundary(
+                      child: CustomPaint(
                       size: Size.square(size),
                       painter: _DialPainter(
                         ticks: scheme.onSurfaceVariant,
@@ -572,6 +575,7 @@ class _Compass extends StatelessWidget {
                         textDirection: Directionality.of(context),
                         letters: context.isArabic ? _DialPainter.arabicLetters : _DialPainter.latinLetters,
                       ),
+                    ),
                     ),
                     // The Kaaba on the ring, kept upright as the dial turns.
                     Transform.translate(
@@ -584,7 +588,7 @@ class _Compass extends StatelessWidget {
                         child: AnimatedScale(
                           duration: AppDurations.normal,
                           scale: facing ? 1.25 : 1,
-                          child: const Text('🕋', style: TextStyle(fontSize: 30)),
+                          child: const KaabaIcon(size: 34),
                         ),
                       ),
                     ),
@@ -711,4 +715,73 @@ class _DialPainter extends CustomPainter {
       old.qiblaColor != qiblaColor ||
       old.textStyle != textStyle ||
       old.letters != letters;
+}
+
+/// The Kaaba, drawn rather than an emoji, so it looks the same on every phone:
+/// a black cube seen a little from above, with the gold band of the kiswah.
+class KaabaIcon extends StatelessWidget {
+  const KaabaIcon({super.key, this.size = 32});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension: size,
+    child: const CustomPaint(painter: _KaabaPainter()),
+  );
+}
+
+class _KaabaPainter extends CustomPainter {
+  const _KaabaPainter();
+
+  static const _front = Color(0xFF1B1B1B);
+  static const _side = Color(0xFF2B2B2B);
+  static const _top = Color(0xFF444444);
+  static const _gold = Color(0xFFC9A44C);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    // Front face on the left, side face on the right, top above both.
+    final topY = h * 0.18;
+    final midX = w * 0.58;
+    final front = Path()
+      ..moveTo(w * 0.08, topY + h * 0.10)
+      ..lineTo(midX, topY + h * 0.18)
+      ..lineTo(midX, h * 0.94)
+      ..lineTo(w * 0.08, h * 0.86)
+      ..close();
+    final side = Path()
+      ..moveTo(midX, topY + h * 0.18)
+      ..lineTo(w * 0.92, topY + h * 0.06)
+      ..lineTo(w * 0.92, h * 0.82)
+      ..lineTo(midX, h * 0.94)
+      ..close();
+    final top = Path()
+      ..moveTo(w * 0.08, topY + h * 0.10)
+      ..lineTo(w * 0.44, topY - h * 0.02)
+      ..lineTo(w * 0.92, topY + h * 0.06)
+      ..lineTo(midX, topY + h * 0.18)
+      ..close();
+    canvas
+      ..drawPath(front, Paint()..color = _front)
+      ..drawPath(side, Paint()..color = _side)
+      ..drawPath(top, Paint()..color = _top);
+    // The gold band, a quarter of the way down each face.
+    final band = Paint()
+      ..color = _gold
+      ..strokeWidth = h * 0.07
+      ..style = PaintingStyle.stroke;
+    final b = h * 0.17;
+    canvas
+      ..drawLine(Offset(w * 0.08, topY + h * 0.10 + b), Offset(midX, topY + h * 0.18 + b), band)
+      ..drawLine(Offset(midX, topY + h * 0.18 + b), Offset(w * 0.92, topY + h * 0.06 + b), band);
+    // The door, in gold, on the front face.
+    final door = Paint()..color = _gold;
+    canvas.drawRect(Rect.fromLTWH(w * 0.30, h * 0.60, w * 0.12, h * 0.26), door);
+  }
+
+  @override
+  bool shouldRepaint(_KaabaPainter old) => false;
 }

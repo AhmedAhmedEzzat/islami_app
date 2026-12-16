@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../layout/onboarding/on_boarding_screen.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../core/services/battery_check.dart';
@@ -355,6 +356,16 @@ class SettingsView extends StatelessWidget {
                     ),
                     secondary: const Icon(Icons.notifications_active_outlined),
                     onChanged: (on) => _togglePrayerNotifications(context, on),
+                  ),
+                  // The same guide new readers see, for anyone who skipped it
+                  // or wants a reminder of what each switch does.
+                  ListTile(
+                    key: const ValueKey('settings-reminders-guide'),
+                    leading: const Icon(Icons.help_outline),
+                    title: Text(l10n.remindersGuideSetting),
+                    subtitle: Text(l10n.remindersGuideSubtitle),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => RemindersGuideView.open(context),
                   ),
                   // Every other notification option only does something while
                   // the switch above is on, so they are shown only then

@@ -53,6 +53,9 @@ class MadaniMushaf extends StatefulWidget {
   /// A tap on the page outside any word, e.g. to hide the app's bars.
   final VoidCallback? onTapPage;
 
+  /// The smallest a pinch makes the page: its printed size.
+  static const double minPinch = 1.0;
+
   @override
   State<MadaniMushaf> createState() => MadaniMushafState();
 }
@@ -109,6 +112,58 @@ class MadaniMushafState extends State<MadaniMushaf> {
     super.dispose();
   }
 
+  // Pinch to enlarge. Two fingers are followed by hand rather than through
+  // the gesture arena, so one finger still turns the page as before; while
+  // two are down the pages hold still, and on release the size is kept as
+  // the reader's text size, the same one the Aa slider sets.
+  final Map<int, Offset> _fingers = {};
+  double? _pinchFrom;
+  double _zoomFrom = 1;
+  double? _liveZoom;
+
+  double get _spreadOfFingers {
+    final p = _fingers.values.toList();
+    return (p[0] - p[1]).distance;
+  }
+
+  void _fingerDown(PointerDownEvent e, double zoom) {
+    _fingers[e.pointer] = e.position;
+    if (_fingers.length == 2) {
+      _pinchFrom = _spreadOfFingers;
+      _zoomFrom = zoom;
+      setState(() => _liveZoom = zoom);
+    }
+  }
+
+  void _fingerMove(PointerMoveEvent e) {
+    if (!_fingers.containsKey(e.pointer)) return;
+    _fingers[e.pointer] = e.position;
+    final from = _pinchFrom;
+    if (from == null || _fingers.length != 2 || from < 1) return;
+    // In steps of a twentieth, so a slow pinch lays the page out a few
+    // times rather than on every frame.
+    final next =
+        ((_zoomFrom * _spreadOfFingers / from).clamp(
+                  MadaniMushaf.minPinch,
+                  SettingsState.maxFontScale,
+                ) *
+                20)
+            .roundToDouble() /
+        20;
+    if (next != _liveZoom) setState(() => _liveZoom = next);
+  }
+
+  void _fingerUp(PointerEvent e) {
+    _fingers.remove(e.pointer);
+    if (_pinchFrom == null || _fingers.length >= 2) return;
+    final picked = _liveZoom;
+    _pinchFrom = null;
+    setState(() => _liveZoom = null);
+    if (picked != null && (picked - _zoomFrom).abs() > 0.01) {
+      context.read<SettingsCubit>().setQuranFontScale(picked);
+    }
+  }
+
   void _onIndexChanged(int index) {
     final page = _spread! ? index * 2 + 1 : index + 1;
     _current = page;
@@ -151,9 +206,10 @@ class MadaniMushafState extends State<MadaniMushaf> {
   Widget build(BuildContext context) {
     // Read here, in build: the pages below are built later, during layout,
     // where a select would trip provider's "outside of build" assertion.
-    final zoom = context.select<SettingsCubit, double>(
+    final saved = context.select<SettingsCubit, double>(
       (c) => c.state.quranFontScale,
     );
+    final zoom = _liveZoom ?? saved;
     return LayoutBuilder(
       builder: (context, box) {
         final spread = showsSpread(box.biggest);
@@ -169,37 +225,46 @@ class MadaniMushafState extends State<MadaniMushaf> {
 
         // A mushaf opens right-to-left whatever language the app is in: the
         // next page lies to the left.
-        return Directionality(
-          textDirection: TextDirection.rtl,
-          child: PageView.builder(
-            key: ValueKey(spread),
-            controller: _controller,
-            itemCount: spread
-                ? (MushafLayout.pageCount + 1) ~/ 2
-                : MushafLayout.pageCount,
-            onPageChanged: _onIndexChanged,
-            itemBuilder: (context, i) => GestureDetector(
-              onTap: widget.onTapPage,
-              child: spread
-                  ? Row(
-                      children: [
-                        Expanded(child: _sheet(i * 2 + 1, zoom)),
-                        // The binding between the two pages.
-                        Container(
-                          width: 2,
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              colors: [
-                                Colors.black.withValues(alpha: 0.18),
-                                Colors.black.withValues(alpha: 0.02),
-                              ],
+        return Listener(
+          onPointerDown: (e) => _fingerDown(e, saved),
+          onPointerMove: _fingerMove,
+          onPointerUp: _fingerUp,
+          onPointerCancel: _fingerUp,
+          child: Directionality(
+            textDirection: TextDirection.rtl,
+            child: PageView.builder(
+              key: ValueKey(spread),
+              controller: _controller,
+              physics: _liveZoom != null
+                  ? const NeverScrollableScrollPhysics()
+                  : null,
+              itemCount: spread
+                  ? (MushafLayout.pageCount + 1) ~/ 2
+                  : MushafLayout.pageCount,
+              onPageChanged: _onIndexChanged,
+              itemBuilder: (context, i) => GestureDetector(
+                onTap: widget.onTapPage,
+                child: spread
+                    ? Row(
+                        children: [
+                          Expanded(child: _sheet(i * 2 + 1, zoom)),
+                          // The binding between the two pages.
+                          Container(
+                            width: 2,
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                colors: [
+                                  Colors.black.withValues(alpha: 0.18),
+                                  Colors.black.withValues(alpha: 0.02),
+                                ],
+                              ),
                             ),
                           ),
-                        ),
-                        Expanded(child: _sheet(i * 2 + 2, zoom)),
-                      ],
-                    )
-                  : _sheet(i + 1, zoom),
+                          Expanded(child: _sheet(i * 2 + 2, zoom)),
+                        ],
+                      )
+                    : _sheet(i + 1, zoom),
+              ),
             ),
           ),
         );
@@ -303,6 +368,40 @@ class _Paper {
 /// One printed page: running heads, a ruled frame holding its fifteen lines,
 /// margin marks where a hizb quarter begins, and the page number at the foot.
 class MushafSheet extends StatelessWidget {
+  /// How far a page may step down so its longest line fits, rather than
+  /// that one line being squeezed on its own. A line that is far too long
+  /// for the width is squeezed instead, so pages stay one size as printed.
+  static const double maxFit = 0.06;
+
+  /// The letter size for a page whose lines are [texts]: [size] when every
+  /// line fits [width], otherwise a little smaller so the longest fits, in
+  /// quarter-point steps and by no more than [maxFit]. [measure] gives a
+  /// line's width at a size.
+  static double fitSize(
+    List<String> texts,
+    double size,
+    double width,
+    double Function(String text, double size) measure,
+  ) {
+    if (texts.isEmpty || width <= 0) return size;
+    final floor = size * (1 - maxFit);
+    var fitted = size;
+    // Width grows in step with size, so one correction nearly always lands;
+    // the next pass covers rounding in the shaper.
+    for (var pass = 0; pass < 3; pass++) {
+      var widest = 0.0;
+      for (final t in texts) {
+        final w = measure(t, fitted);
+        if (w > widest) widest = w;
+      }
+      if (widest <= width) return fitted;
+      final next = ((fitted * width / widest) * 4).floorToDouble() / 4;
+      if (next < floor) return pass == 0 ? size : fitted;
+      fitted = next;
+    }
+    return fitted;
+  }
+
   const MushafSheet({
     super.key,
     required this.layout,
@@ -656,7 +755,7 @@ class _QuarterMark extends StatelessWidget {
     final part = const ['', '¼', '½', '¾'][(quarter - 1) % 4];
     final style = TextStyle(
       fontFamily: 'Plex',
-      fontSize: 9,
+      fontSize: 11,
       height: 1.1,
       color: paper.accent,
       fontWeight: FontWeight.w700,
@@ -761,10 +860,11 @@ class _Lines extends StatelessWidget {
         // middle of the frame, as printed.
         const slots = 15;
         final lineHeight = box.maxHeight / slots;
-        final fontSize = [
+        var fontSize = [
           box.maxWidth / MushafSheet.lineEm,
           lineHeight / 1.95,
         ].reduce((a, b) => a < b ? a : b);
+        fontSize = fitPage(fontSize, box.maxWidth);
         final style = TextStyle(
           fontFamily: 'AmiriQuran',
           fontSize: fontSize,
@@ -811,6 +911,21 @@ class _Lines extends StatelessWidget {
       },
     );
   }
+
+  /// The page's letter size once its longest line fits the width.
+  double fitPage(double fontSize, double width) => MushafSheet.fitSize(
+    [
+      for (final line in lines)
+        if (line.kind == MushafLineKind.text)
+          itemsOf(line, words, null, null).map((i) => i.text).join(' '),
+    ],
+    fontSize,
+    width,
+    (text, size) => _TextLine.widthOf(
+      text,
+      TextStyle(fontFamily: 'AmiriQuran', fontSize: size),
+    ),
+  );
 
   /// The words of [line], each verse closed by its numbered rosette.
   static List<_Item> itemsOf(

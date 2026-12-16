@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart' hide TextDirection;
@@ -42,6 +44,18 @@ class TimetableView extends StatefulWidget {
 class _TimetableViewState extends State<TimetableView> {
   DateTime _month = DateTime(DateTime.now().year, DateTime.now().month);
 
+  /// Rows are about this tall; used to open the month on today.
+  static const double _rowEstimate = 44;
+  late final ScrollController _scroll = ScrollController(
+    initialScrollOffset: math.max(0, (DateTime.now().day - 3) * _rowEstimate),
+  );
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = context.colors;
@@ -54,7 +68,9 @@ class _TimetableViewState extends State<TimetableView> {
       config: config,
     );
     final today = DateUtils.dateOnly(DateTime.now());
-    final time = DateFormat.Hm(locale);
+    // The phone's own clock format; without AM and PM in 12-hour time, since
+    // the column already says which prayer it is.
+    final time = MediaQuery.alwaysUse24HourFormatOf(context) ? DateFormat.Hm(locale) : DateFormat('h:mm', locale);
 
     TextStyle? head = context.texts.labelSmall?.copyWith(
       fontWeight: FontWeight.w700,
@@ -144,6 +160,9 @@ class _TimetableViewState extends State<TimetableView> {
           const Divider(height: 1),
           Expanded(
             child: ListView.builder(
+              // Today is in view when this month opens; other months start at the top.
+              key: ValueKey(_month),
+              controller: _month.year == today.year && _month.month == today.month ? _scroll : null,
               itemCount: rows.length,
               itemBuilder: (context, i) {
                 final (day, entries) = rows[i];

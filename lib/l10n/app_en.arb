@@ -501,7 +501,7 @@
   "greetingAfternoon": "Good afternoon",
   "remindersCardTitle": "Never miss a prayer",
   "remindersCardBody": "Turn on reminders for the adhan, the morning and evening adhkar and a hadith every day at 11:00.",
-  "remindersCardAction": "Turn on",
+  "remindersCardAction": "Set up reminders",
   "remindersCardLater": "Not now",
   "assalamu": "Assalamu alaikum",
   "verseOfTheDay": "Verse of the day",
@@ -1506,5 +1506,7 @@
         "type": "String"
       }
     }
-  }
+  },
+  "remindersGuideSetting": "How reminders work",
+  "remindersGuideSubtitle": "See a sample and choose which reminders you get"
 }

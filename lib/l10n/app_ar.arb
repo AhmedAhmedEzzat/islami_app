@@ -249,7 +249,7 @@
   "greetingAfternoon": "طاب يومك",
   "remindersCardTitle": "لا تفوّت صلاة",
   "remindersCardBody": "فعّل التنبيهات للأذان وأذكار الصباح والمساء وحديث كل يوم في الحادية عشرة.",
-  "remindersCardAction": "تفعيل",
+  "remindersCardAction": "ضبط التذكيرات",
   "remindersCardLater": "ليس الآن",
   "assalamu": "السلام عليكم",
   "verseOfTheDay": "آية اليوم",
@@ -722,5 +722,7 @@
   "voiceDownloading": "جارٍ التنزيل…",
   "voiceDownloadFailed": "لم يكتمل تنزيل الصوت. تحقق من الاتصال وحاول مرة أخرى.",
   "voiceNeedsAndroid10": "تنزيل الأصوات يحتاج أندرويد 10 أو أحدث.",
-  "voiceCredit": "{author} · {licence}"
+  "voiceCredit": "{author} · {licence}",
+  "remindersGuideSetting": "كيف تعمل التذكيرات",
+  "remindersGuideSubtitle": "شاهد مثالًا واختر التذكيرات التي تصلك"
 }

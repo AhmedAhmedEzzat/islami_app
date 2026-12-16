@@ -24,7 +24,14 @@ class NextPrayerCard extends StatelessWidget {
     this.subtitle,
     this.onTap,
     this.footer,
+    this.ring = false,
   });
+
+  /// The Prayer screen's layout: the countdown inside a ring that fills as
+  /// the next prayer nears, with the name and time beside it.
+  final bool ring;
+
+  static const Key ringKey = Key('next-prayer-ring');
 
   final PrayerTimesResult result;
   final DateTime now;
@@ -51,6 +58,8 @@ class NextPrayerCard extends StatelessWidget {
       final done = now.difference(before.time).inSeconds;
       return span <= 0 ? 0.0 : (done / span).clamp(0.0, 1.0);
     }
+
+    if (ring) return _ringCard(context, next, progressAt);
 
     return Card(
       color: scheme.primaryContainer,
@@ -135,6 +144,99 @@ class NextPrayerCard extends StatelessWidget {
                     color: scheme.onPrimaryContainer,
                   ),
                 ),
+              ),
+              if (footer != null) ...[
+                const SizedBox(height: AppSpacing.md),
+                footer!,
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _ringCard(BuildContext context, PrayerEntry next, double Function(DateTime) progressAt) {
+    final scheme = context.colors;
+    final on = scheme.onPrimaryContainer;
+    final size = (MediaQuery.textScalerOf(context).scale(120)).clamp(120.0, 168.0);
+    return Card(
+      color: scheme.primaryContainer,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  SizedBox.square(
+                    key: ringKey,
+                    dimension: size,
+                    // Only the ring and the countdown inside it tick each second.
+                    child: LiveClock(
+                      now: now,
+                      builder: (context, now) => Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          CircularProgressIndicator(
+                            value: progressAt(now),
+                            strokeWidth: 8,
+                            strokeCap: StrokeCap.round,
+                            backgroundColor: on.withValues(alpha: 0.15),
+                            color: on,
+                          ),
+                          Center(
+                            child: Padding(
+                              padding: const EdgeInsets.all(AppSpacing.md),
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  AppFormat.digits(context, formatCountdown(next.time.difference(now))),
+                                  textDirection: TextDirection.ltr,
+                                  style: context.texts.titleLarge?.copyWith(
+                                    color: on,
+                                    fontWeight: FontWeight.w700,
+                                    fontFeatures: const [FontFeature.tabularFigures()],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.lg),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          subtitle == null ? context.l10n.nextPrayer : '${context.l10n.nextPrayer} · $subtitle',
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.texts.labelLarge?.copyWith(color: on),
+                        ),
+                        const SizedBox(height: AppSpacing.xs),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: AlignmentDirectional.centerStart,
+                          child: Text(
+                            prayerLabel(context, next.prayer),
+                            style: context.texts.headlineMedium?.copyWith(color: on, fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                        Text(
+                          AppFormat.time(context, next.time),
+                          style: context.texts.titleMedium?.copyWith(color: on),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
               if (footer != null) ...[
                 const SizedBox(height: AppSpacing.md),
