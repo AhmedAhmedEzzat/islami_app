@@ -42,6 +42,9 @@ abstract final class ReaderPrefs {
     changes.value++;
   }
 
+  /// Redraws the page, e.g. when Isha or Fajr comes while reading.
+  static void refresh() => changes.value++;
+
   /// A short tafsir under every verse in the text view.
   static bool get textTafsir =>
       LocalStorageServices.getBool(textTafsirKey) ?? false;

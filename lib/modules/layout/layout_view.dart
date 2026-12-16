@@ -313,16 +313,16 @@ class _LayoutViewState extends State<LayoutView>
         selectTab: _selectTab,
         openSura: _openSura,
         child: Scaffold(
-          body: ValueListenableBuilder<bool>(
-            valueListenable: FocusMode.on,
+          body: _FocusBuilder(
+            selectedTab: _selectedIndex,
             // With a bottom bar set, the Scaffold takes the system navigation
-            // bar's inset away from the body. While reading full screen the
-            // tab bar is gone, so give the inset back, or the reader's own
-            // bottom bar would sit under the phone's back and home buttons.
-            builder: (context, focused, body) {
+            // bar's inset away from the body. While reading with nothing at
+            // the bottom, give the inset back, or the reader's own bottom
+            // bar would sit under the phone's back and home buttons.
+            builder: (context, bottom, body) {
               final data = MediaQuery.of(context);
               return MediaQuery(
-                data: focused
+                data: bottom == _Bottom.nothing
                     ? data.copyWith(
                         padding: data.padding.copyWith(bottom: systemBottom),
                         viewPadding: data.viewPadding.copyWith(
@@ -356,12 +356,21 @@ class _LayoutViewState extends State<LayoutView>
               ),
             ),
           ),
-          bottomNavigationBar: ValueListenableBuilder<bool>(
-            valueListenable: FocusMode.on,
-            builder: (context, focused, bar) => AnimatedSize(
+          bottomNavigationBar: _FocusBuilder(
+            selectedTab: _selectedIndex,
+            builder: (context, bottom, bar) => AnimatedSize(
               duration: AppDurations.normal,
               curve: Curves.easeInOut,
-              child: focused ? const SizedBox(width: double.infinity) : bar,
+              child: switch (bottom) {
+                _Bottom.tabs => bar!,
+                // The radio keeps its controls while the tabs step aside;
+                // recitation has its own in the reader.
+                _Bottom.nowPlaying => SafeArea(
+                  top: false,
+                  child: _buildNowPlaying(),
+                ),
+                _Bottom.nothing => const SizedBox(width: double.infinity),
+              },
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -459,6 +468,45 @@ class _LayoutViewState extends State<LayoutView>
             );
           },
         );
+      },
+    );
+  }
+}
+
+/// What the bottom of the layout shows.
+enum _Bottom { tabs, nowPlaying, nothing }
+
+/// Works out [_Bottom] from the reading mode, the tab on screen and the radio.
+class _FocusBuilder extends StatelessWidget {
+  const _FocusBuilder({
+    required this.selectedTab,
+    required this.builder,
+    required this.child,
+  });
+
+  final int selectedTab;
+  final Widget Function(BuildContext context, _Bottom bottom, Widget? child)
+  builder;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final radioOn = context.select<RadioCubit, bool>(
+      (c) => c.state.currentIndex != null,
+    );
+    return ListenableBuilder(
+      listenable: Listenable.merge([FocusMode.on, FocusMode.immersive]),
+      child: child,
+      builder: (context, child) {
+        // A reader left open on the Quran tab must not hide the tabs of
+        // another tab, e.g. one a notification opened.
+        final reading = FocusMode.on.value && selectedTab == AppTab.quran;
+        final bottom = !reading
+            ? _Bottom.tabs
+            : radioOn && !FocusMode.immersive.value
+            ? _Bottom.nowPlaying
+            : _Bottom.nothing;
+        return builder(context, bottom, child);
       },
     );
   }

@@ -1,4 +1,5 @@
 import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/prefs_keys.dart';
@@ -10,6 +11,7 @@ import '../../../../core/theme/app_tokens.dart';
 import '../../../../core/utils/arabic_text.dart';
 import '../../../../core/utils/l10n_ext.dart';
 import '../../../../models/sura_data_model.dart';
+import 'madani_mushaf.dart';
 
 /// The text view of a sura: one continuous column you scroll down, marked
 /// where each printed page begins, so the place you are at is the same
@@ -116,11 +118,22 @@ class _MushafPageState extends State<MushafPage> {
   int _generation = 0;
 
   final Map<int, GlobalKey> _groupKeys = {};
+
+  /// A block's paragraph, when its verses run on together.
+  final Map<int, GlobalKey> _paragraphKeys = {};
+
+  /// Each verse, when it stands on its own over its tafsir.
+  final Map<int, GlobalKey> _verseKeys = {};
   final Map<int, TapGestureRecognizer> _recognizers = {};
   final GlobalKey _viewportKey = GlobalKey();
   final GlobalKey _centerKey = GlobalKey();
 
   Future<List<String>?>? _tafsirFuture;
+
+  // The paper's colours, read once per build: the list builds its blocks
+  // later, from contexts that cannot look them up.
+  Color _ink = Colors.black;
+  Color _frame = Colors.black;
   ScaffoldMessengerState? _messenger;
 
   int get _suraNumber => int.parse(widget.sura.suraID);
@@ -155,7 +168,7 @@ class _MushafPageState extends State<MushafPage> {
         old.sura.suraID != widget.sura.suraID) {
       _groups = _groupVerses();
       _anchor = _top = _groupOf(MushafPage.savedPosition(widget.sura.suraID));
-      _groupKeys.clear();
+      _clearKeys();
       _generation++;
     }
     if (widget.showTafsir && (!old.showTafsir || old.tafsir != widget.tafsir)) {
@@ -220,7 +233,7 @@ class _MushafPageState extends State<MushafPage> {
   void _jumpTo(int group) {
     setState(() {
       _anchor = _top = group;
-      _groupKeys.clear();
+      _clearKeys();
       _generation++;
     });
     _save(group);
@@ -245,23 +258,67 @@ class _MushafPageState extends State<MushafPage> {
     );
   }
 
-  /// Keeps zero-based [verse] in view while it is recited.
+  void _clearKeys() {
+    _groupKeys.clear();
+    _paragraphKeys.clear();
+    _verseKeys.clear();
+  }
+
+  /// Keeps zero-based [verse] in view while it is recited: the verse itself,
+  /// not only its page, which can run to several screens.
   void _follow(int verse) {
     if (!mounted || verse < 0 || verse >= widget.verses.length) return;
     final group = _groupOf(verse);
-    if (group == _top) return;
-    final target = _groupKeys[group]?.currentContext;
-    if (target != null) {
-      _top = group;
-      Scrollable.ensureVisible(
-        target,
-        duration: AppDurations.slow,
-        curve: Curves.easeInOut,
-      );
-    } else {
+    final key = widget.showTafsir ? _verseKeys[verse] : _paragraphKeys[group];
+    final target = key?.currentContext;
+    final box = target?.findRenderObject();
+    if (target == null || box is! RenderBox || !box.attached) {
       _jumpTo(group);
+      return;
     }
+    Rect? rect;
+    if (box is RenderParagraph) {
+      final g = _groups[group];
+      var start = 0;
+      for (var v = g.first; v < verse; v++) {
+        start += _verseLength(v);
+      }
+      final boxes = box.getBoxesForSelection(
+        TextSelection(
+          baseOffset: start,
+          extentOffset: start + _verseLength(verse),
+        ),
+      );
+      if (boxes.isNotEmpty) {
+        rect = boxes
+            .map((b) => b.toRect())
+            .reduce((a, b) => a.expandToInclude(b));
+      }
+    }
+    final viewport = RenderAbstractViewport.of(box);
+    final position = Scrollable.of(target).position;
+    // Scrolled so the verse's top is at the top, or its end at the bottom.
+    final atTop = viewport.getOffsetToReveal(box, 0, rect: rect).offset;
+    final atBottom = viewport.getOffsetToReveal(box, 1, rect: rect).offset;
+    _top = group;
+    if (position.pixels <= atTop && position.pixels >= atBottom) return;
+    // A little of the verse before stays above it.
+    final to = (atTop - position.viewportDimension * 0.15).clamp(
+      position.minScrollExtent,
+      position.maxScrollExtent,
+    );
+    position.animateTo(
+      to,
+      duration: AppDurations.slow,
+      curve: Curves.easeInOut,
+    );
   }
+
+  /// How many characters verse [v] takes in its block's paragraph.
+  int _verseLength(int v) => _verseSpans(context, v).fold(
+    0,
+    (sum, span) => sum + span.toPlainText(includePlaceholders: true).length,
+  );
 
   /// Notes which block is at the top once the list comes to rest. Measured
   /// after the next layout: the scroll may have ended before the frame that
@@ -320,7 +377,7 @@ class _MushafPageState extends State<MushafPage> {
     fontSize: 21 * widget.fontScale,
     height: 2.0,
     fontWeight: FontWeight.w500,
-    color: context.sakina.verseText,
+    color: _ink,
   );
 
   bool _isSajda(int verse) {
@@ -348,9 +405,7 @@ class _MushafPageState extends State<MushafPage> {
         text: '${widget.verses[v].trim()} ',
         recognizer: _recognizerFor(v),
         style: highlighted
-            ? TextStyle(
-                backgroundColor: context.colors.primary.withValues(alpha: 0.22),
-              )
+            ? TextStyle(backgroundColor: _frame.withValues(alpha: 0.22))
             : tint != null
             ? TextStyle(backgroundColor: tint.withValues(alpha: 0.35))
             : null,
@@ -366,7 +421,7 @@ class _MushafPageState extends State<MushafPage> {
       if (_isSajda(v))
         TextSpan(
           text: ' ۩',
-          style: TextStyle(color: context.colors.primary),
+          style: TextStyle(color: _frame),
         ),
       const TextSpan(text: '  '),
     ];
@@ -386,6 +441,7 @@ class _MushafPageState extends State<MushafPage> {
         if (group == 0) _SuraHeader(sura: widget.sura, body: body),
         if (!widget.showTafsir)
           Text.rich(
+            key: _paragraphKeys.putIfAbsent(group, GlobalKey.new),
             TextSpan(
               style: body,
               children: [
@@ -399,6 +455,7 @@ class _MushafPageState extends State<MushafPage> {
         else
           for (var v = g.first; v <= g.last; v++) ...[
             Text.rich(
+              key: _verseKeys.putIfAbsent(v, GlobalKey.new),
               TextSpan(style: body, children: _verseSpans(context, v)),
               textAlign: TextAlign.justify,
               textDirection: TextDirection.rtl,
@@ -421,13 +478,15 @@ class _MushafPageState extends State<MushafPage> {
     if (widget.verses.isEmpty || _groups.isEmpty) {
       return const SizedBox.shrink();
     }
+    _ink = mushafInkColor(context);
+    _frame = mushafFrameColor(context);
     const padding = EdgeInsets.symmetric(horizontal: AppSpacing.lg);
 
     return NotificationListener<ScrollNotification>(
       onNotification: _onScroll,
       child: ColoredBox(
         key: _viewportKey,
-        color: context.sakina.versePanel,
+        color: mushafPaperColor(context),
         // The blocks before the one it opens at are built upward from it, so
         // it opens exactly there without measuring what comes first.
         child: CustomScrollView(
@@ -464,10 +523,8 @@ class _PageMarker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = context.colors;
-    final rule = Expanded(
-      child: Divider(color: scheme.primary.withValues(alpha: 0.35)),
-    );
+    final frame = mushafFrameColor(context);
+    final rule = Expanded(child: Divider(color: frame.withValues(alpha: 0.35)));
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
       child: Row(
@@ -480,9 +537,7 @@ class _PageMarker extends StatelessWidget {
               child: Text(
                 label,
                 textAlign: TextAlign.center,
-                style: context.texts.labelMedium?.copyWith(
-                  color: scheme.primary,
-                ),
+                style: context.texts.labelMedium?.copyWith(color: frame),
               ),
             ),
           ),
@@ -508,11 +563,12 @@ class _TafsirLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = context.colors;
+    final frame = mushafFrameColor(context);
+    final ink = mushafInkColor(context);
     final base = context.texts.bodyMedium;
     final style = base?.copyWith(
       fontSize: (base.fontSize ?? 14) * scale.clamp(1.0, 1.6),
-      color: scheme.onSurfaceVariant,
+      color: ink.withValues(alpha: 0.75),
       height: 1.7,
     );
     return FutureBuilder<List<String>?>(
@@ -533,10 +589,7 @@ class _TafsirLine extends StatelessWidget {
           padding: const EdgeInsetsDirectional.only(start: AppSpacing.md),
           decoration: BoxDecoration(
             border: BorderDirectional(
-              start: BorderSide(
-                color: scheme.primary.withValues(alpha: 0.4),
-                width: 3,
-              ),
+              start: BorderSide(color: frame.withValues(alpha: 0.4), width: 3),
             ),
           ),
           child: Text(text, textDirection: TextDirection.rtl, style: style),
@@ -554,7 +607,8 @@ class _SuraHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = context.colors;
+    final frame = mushafFrameColor(context);
+    final ink = mushafInkColor(context);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -565,24 +619,22 @@ class _SuraHeader extends StatelessWidget {
             horizontal: AppSpacing.lg,
           ),
           decoration: BoxDecoration(
-            color: scheme.primary.withValues(alpha: 0.10),
+            color: frame.withValues(alpha: 0.10),
             borderRadius: BorderRadius.circular(AppRadius.sm),
-            border: Border.all(color: scheme.primary.withValues(alpha: 0.5)),
+            border: Border.all(color: frame.withValues(alpha: 0.5)),
           ),
           child: Column(
             children: [
               Text(
                 'سُورَةُ ${sura.suraNameAR}',
                 textDirection: TextDirection.rtl,
-                style: context.texts.titleLarge?.copyWith(
-                  color: scheme.primary,
-                ),
+                style: context.texts.titleLarge?.copyWith(color: frame),
               ),
               const SizedBox(height: 2),
               Text(
                 '${sura.suraNameEN} · ${sura.suraVersesNumber}',
                 style: context.texts.labelMedium?.copyWith(
-                  color: scheme.onSurfaceVariant,
+                  color: ink.withValues(alpha: 0.75),
                 ),
               ),
             ],
@@ -595,7 +647,7 @@ class _SuraHeader extends StatelessWidget {
             textAlign: TextAlign.center,
             textDirection: TextDirection.rtl,
             style: body.copyWith(
-              color: scheme.primary,
+              color: frame,
               fontWeight: FontWeight.w700,
               height: 1.8,
             ),
@@ -623,7 +675,7 @@ class _VerseRosette extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = context.colors;
+    final frame = mushafFrameColor(context);
 
     return Container(
       width: size,
@@ -631,8 +683,8 @@ class _VerseRosette extends StatelessWidget {
       alignment: Alignment.center,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: filled ? scheme.primary : scheme.primary.withValues(alpha: 0.12),
-        border: Border.all(color: scheme.primary, width: 1.2),
+        color: filled ? frame : frame.withValues(alpha: 0.12),
+        border: Border.all(color: frame, width: 1.2),
       ),
       child: Text(
         label,
@@ -642,7 +694,7 @@ class _VerseRosette extends StatelessWidget {
           // Never under 11, even at the smallest text size.
           fontSize: (size * 0.44).clamp(11, double.infinity),
           fontWeight: FontWeight.w700,
-          color: filled ? scheme.onPrimary : scheme.primary,
+          color: filled ? mushafPaperColor(context) : frame,
           height: 1,
         ),
       ),

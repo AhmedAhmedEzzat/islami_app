@@ -7,6 +7,7 @@ import '../../../../core/constants/prefs_keys.dart';
 import '../../../../core/services/quran_meta.dart';
 import '../../../../core/services/quran_service.dart';
 import '../../../../core/services/shared_prefs_helper.dart';
+import '../../../../core/services/reader_prefs.dart';
 import '../../../../core/services/tafsir_service.dart';
 import '../../../../core/state/bookmarks_cubit.dart';
 import '../../../../core/state/quran_player_cubit.dart';
@@ -110,6 +111,8 @@ class _VerseSheetState extends State<VerseSheet> {
 
   void _selectTafsir(Tafsir t) {
     LocalStorageServices.setString(PrefsKeys.lastTafsir, t.name);
+    // The text view shows the same tafsir under its verses.
+    ReaderPrefs.refresh();
     setState(() {
       _tafsir = t;
       _tafsirFuture = TafsirService.forSura(t, _suraNumber);

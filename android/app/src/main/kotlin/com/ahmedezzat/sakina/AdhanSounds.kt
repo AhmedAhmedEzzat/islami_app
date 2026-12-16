@@ -67,7 +67,9 @@ class AdhanSounds(private val activity: Activity) : MethodChannel.MethodCallHand
                 val file = File(call.argument<String>("path")!!)
                 val name = call.argument<String>("name") ?: file.name
                 val mime = call.argument<String>("mime") ?: "audio/mpeg"
-                if (!file.canonicalPath.startsWith(activity.cacheDir.canonicalPath)) {
+                // Inside the cache folder itself, not one that only starts
+                // with the same name.
+                if (!file.canonicalFile.toPath().startsWith(activity.cacheDir.canonicalFile.toPath())) {
                     result.error("bad_path", "Only files in the app's cache", null)
                     return
                 }

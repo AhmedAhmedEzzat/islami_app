@@ -80,12 +80,16 @@ abstract final class VoiceDownloads {
     final dir = await _cache();
     final file = File('${dir.path}/$name.part');
     final response = await _client.send(http.Request('GET', Uri.parse(url)));
-    if (response.statusCode != 200) {
-      throw HttpException('HTTP ${response.statusCode}', uri: Uri.parse(url));
-    }
     final type = response.headers['content-type'] ?? '';
-    if (type.startsWith('text/')) {
-      throw HttpException('Not a recording ($type)', uri: Uri.parse(url));
+    if (response.statusCode != 200 || type.startsWith('text/')) {
+      // Let the connection go rather than leave the body unread.
+      await response.stream.drain<void>().catchError((_) {});
+      throw HttpException(
+        response.statusCode != 200
+            ? 'HTTP ${response.statusCode}'
+            : 'Not a recording ($type)',
+        uri: Uri.parse(url),
+      );
     }
     final sink = file.openWrite();
     var got = 0;

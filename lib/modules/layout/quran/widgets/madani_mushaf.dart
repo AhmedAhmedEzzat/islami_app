@@ -130,8 +130,11 @@ class MadaniMushafState extends State<MadaniMushaf> {
     _fingers[e.pointer] = e.position;
     if (_fingers.length == 2) {
       _pinchFrom = _spreadOfFingers;
-      _zoomFrom = zoom;
-      setState(() => _liveZoom = zoom);
+      // The page never shows under its printed size, so a size under it
+      // (set for the text view) is where a pinch starts from; two fingers
+      // that rest and lift then change nothing.
+      _zoomFrom = zoom < MadaniMushaf.minPinch ? MadaniMushaf.minPinch : zoom;
+      setState(() => _liveZoom = _zoomFrom);
     }
   }
 
@@ -296,6 +299,20 @@ class MadaniMushafState extends State<MadaniMushaf> {
 /// space round the page with.
 Color mushafPaperColor(BuildContext context) => _Paper.of(context).paper;
 
+/// The ink of the paper in use, for the text view.
+Color mushafInkColor(BuildContext context) => _Paper.of(context).ink;
+
+/// The frame colour of the paper in use, for marks drawn on it.
+Color mushafFrameColor(BuildContext context) => _Paper.of(context).frame;
+
+/// Rebuilds the paper under it when the reader's own choices change, so
+/// night after Isha turns the page on screen and not only the pages built
+/// after it.
+class MushafPaperScope extends InheritedNotifier<ValueNotifier<int>> {
+  MushafPaperScope({super.key, required super.child})
+    : super(notifier: ReaderPrefs.changes);
+}
+
 /// The colours of the printed page, for day and night.
 @immutable
 class _Paper {
@@ -344,6 +361,7 @@ class _Paper {
   /// following the app's theme. With night after Isha on, any paper turns
   /// to night paper between Isha and Fajr.
   static _Paper of(BuildContext context) {
+    context.dependOnInheritedWidgetOfExactType<MushafPaperScope>();
     final choice = context.select<SettingsCubit, MushafPaper>(
       (c) => c.state.mushafPaper,
     );

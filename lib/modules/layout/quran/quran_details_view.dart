@@ -107,6 +107,7 @@ class _QuranDetailsViewState extends State<QuranDetailsView> {
 
   void _setFocused(bool on) {
     setState(() => _focused = on);
+    FocusMode.immersive.value = on;
     SystemChrome.setEnabledSystemUIMode(
       on ? SystemUiMode.immersiveSticky : SystemUiMode.edgeToEdge,
     );
@@ -124,11 +125,39 @@ class _QuranDetailsViewState extends State<QuranDetailsView> {
     });
   }
 
+  /// Night after Isha follows the clock while the reader stays open: once a
+  /// minute it checks whether Isha or Fajr has come, and redraws if so.
+  Timer? _nightClock;
+  bool? _wasNight;
+
+  @override
+  void initState() {
+    super.initState();
+    _watchNight();
+  }
+
+  void _watchNight() {
+    _nightClock = Timer.periodic(const Duration(minutes: 1), (_) {
+      if (!mounted || !ReaderPrefs.autoNight) {
+        _wasNight = null;
+        return;
+      }
+      final night = ReaderPrefs.isNight(
+        context.read<SettingsCubit>().state,
+        DateTime.now(),
+      );
+      if (_wasNight != null && night != _wasNight) ReaderPrefs.refresh();
+      _wasNight = night;
+    });
+  }
+
   @override
   void dispose() {
+    _nightClock?.cancel();
     _pageShown.dispose();
     if (_navHidden) FocusMode.on.value = false;
     if (_focused) {
+      FocusMode.immersive.value = false;
       SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     }
     super.dispose();
@@ -521,7 +550,7 @@ class _QuranDetailsViewState extends State<QuranDetailsView> {
                       child: SafeArea(
                         top: false,
                         bottom: false,
-                        child: _buildMushaf(),
+                        child: MushafPaperScope(child: _buildMushaf()),
                       ),
                     ),
                   ),
@@ -785,45 +814,50 @@ class _QuranDetailsViewState extends State<QuranDetailsView> {
     final sura = _sura!;
     final suraNumber = int.parse(sura.suraID);
 
-    return BlocBuilder<SettingsCubit, SettingsState>(
-      buildWhen: (a, b) => a.quranFontScale != b.quranFontScale,
-      builder: (context, settings) {
-        return BlocBuilder<QuranPlayerCubit, QuranPlayerState>(
-          // Only the verse matters here; position ticks would rebuild the
-          // whole page several times a second.
-          buildWhen: (a, b) => a.suraId != b.suraId || a.ayah != b.ayah,
-          builder: (context, player) {
-            final playingAyah = player.isLoaded(sura.suraID)
-                ? player.ayah
-                : null;
-            return BlocBuilder<BookmarksCubit, List<Bookmark>>(
-              builder: (context, _) => ValueListenableBuilder<int>(
-                valueListenable: ReaderPrefs.changes,
-                builder: (context, _, _) => MushafPage(
-                  key: ValueKey(sura.suraID),
-                  sura: sura,
-                  verses: _verses,
-                  fontScale: settings.quranFontScale,
-                  onVerseTap: _openFlowingVerse,
-                  highlightVerse: (playingAyah ?? 0) > 0
-                      ? playingAyah! - 1
-                      : null,
-                  bookmarkedVerses: context.read<BookmarksCubit>().versesIn(
-                    suraNumber,
+    // Paper, brightness and night after Isha apply here as on the page view.
+    return _Dimmed(
+      child: MushafPaperScope(
+        child: BlocBuilder<SettingsCubit, SettingsState>(
+          buildWhen: (a, b) => a.quranFontScale != b.quranFontScale,
+          builder: (context, settings) {
+            return BlocBuilder<QuranPlayerCubit, QuranPlayerState>(
+              // Only the verse matters here; position ticks would rebuild the
+              // whole page several times a second.
+              buildWhen: (a, b) => a.suraId != b.suraId || a.ayah != b.ayah,
+              builder: (context, player) {
+                final playingAyah = player.isLoaded(sura.suraID)
+                    ? player.ayah
+                    : null;
+                return BlocBuilder<BookmarksCubit, List<Bookmark>>(
+                  builder: (context, _) => ValueListenableBuilder<int>(
+                    valueListenable: ReaderPrefs.changes,
+                    builder: (context, _, _) => MushafPage(
+                      key: ValueKey(sura.suraID),
+                      sura: sura,
+                      verses: _verses,
+                      fontScale: settings.quranFontScale,
+                      onVerseTap: _openFlowingVerse,
+                      highlightVerse: (playingAyah ?? 0) > 0
+                          ? playingAyah! - 1
+                          : null,
+                      bookmarkedVerses: context.read<BookmarksCubit>().versesIn(
+                        suraNumber,
+                      ),
+                      tintedVerses: context.watch<VerseNotesCubit>().tintsIn(
+                        suraNumber,
+                      ),
+                      initialAyah: _initialAyah,
+                      showTafsir: ReaderPrefs.textTafsir,
+                      tafsir: VerseSheet.savedTafsir(),
+                      onPrintedPage: _onTextPage,
+                    ),
                   ),
-                  tintedVerses: context.watch<VerseNotesCubit>().tintsIn(
-                    suraNumber,
-                  ),
-                  initialAyah: _initialAyah,
-                  showTafsir: ReaderPrefs.textTafsir,
-                  tafsir: VerseSheet.savedTafsir(),
-                  onPrintedPage: _onTextPage,
-                ),
-              ),
+                );
+              },
             );
           },
-        );
-      },
+        ),
+      ),
     );
   }
 }

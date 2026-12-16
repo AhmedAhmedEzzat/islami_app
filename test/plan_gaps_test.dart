@@ -271,4 +271,41 @@ void main() {
     expect(cubit.state.quranFontScale, closeTo(2.0, 0.051));
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('two fingers that rest on the page change no size', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360 * 3, 640 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    // A size under 100%, set on the text view.
+    SharedPreferences.setMockInitialValues({PrefsKeys.quranFontScale: 0.8});
+    await LocalStorageServices.init();
+    final layout = MushafLayout.parse(
+      File('assets/quran/mushaf.json').readAsStringSync(),
+    );
+    late SettingsCubit cubit;
+    await tester.pumpWidget(
+      BlocProvider(
+        create: (_) => cubit = SettingsCubit()..load(),
+        child: MaterialApp(
+          home: Scaffold(body: MadaniMushaf(layout: layout, initialPage: 3)),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    final centre = tester.getCenter(find.byType(MadaniMushaf));
+    final a = await tester.startGesture(centre - const Offset(40, 0));
+    final b = await tester.startGesture(
+      centre + const Offset(40, 0),
+      pointer: 2,
+    );
+    await tester.pump();
+    await a.up();
+    await b.up();
+    await tester.pump();
+
+    expect(cubit.state.quranFontScale, 0.8);
+  });
 }

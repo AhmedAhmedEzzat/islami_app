@@ -161,6 +161,8 @@ void main() {
       int? initialAyah,
       bool showTafsir = false,
       ValueChanged<int>? onPage,
+      int? highlight,
+      double fontScale = 1,
     }) async {
       _phone(tester);
       await tester.pumpWidget(
@@ -168,10 +170,11 @@ void main() {
           MushafPage(
             sura: baqarah,
             verses: _sura(2),
-            fontScale: 1,
+            fontScale: fontScale,
             initialAyah: initialAyah,
             showTafsir: showTafsir,
             onPrintedPage: onPage,
+            highlightVerse: highlight,
           ),
         ),
       );
@@ -242,6 +245,65 @@ void main() {
         ),
         findsOneWidget,
       );
+    });
+  });
+
+  group('text view during recitation', () {
+    setUpAll(() {
+      QuranMeta.debugInstance = QuranMeta.parse(
+        File('assets/quran/meta.json').readAsStringSync(),
+      );
+    });
+    tearDownAll(() => QuranMeta.debugInstance = null);
+
+    Widget text({int? highlight, bool tafsir = false}) => _app(
+      MushafPage(
+        sura: Constants.suraDataLists[1],
+        verses: _sura(2),
+        fontScale: 2,
+        showTafsir: tafsir,
+        highlightVerse: highlight,
+      ),
+    );
+
+    bool onScreen(WidgetTester tester, Finder f) {
+      final r = tester.getRect(f);
+      final screen = tester.view.physicalSize / tester.view.devicePixelRatio;
+      return r.top >= 0 && r.top < screen.height;
+    }
+
+    testWidgets('goes to a verse recited on a later page', (tester) async {
+      _phone(tester);
+      await tester.pumpWidget(text());
+      await tester.pump();
+      final page = QuranMeta.instance!.pageOf(const VerseRef(2, 60));
+      expect(find.byKey(MushafPage.pageMarkerKey(page)), findsNothing);
+
+      await tester.pumpWidget(text(highlight: 59));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      final marker = find.byKey(MushafPage.pageMarkerKey(page));
+      expect(marker, findsOneWidget);
+      expect(onScreen(tester, marker), isTrue);
+    });
+
+    testWidgets('keeps the verse itself in view, not only its page', (
+      tester,
+    ) async {
+      _phone(tester);
+      // Verses on their own, each with its tafsir under it, make page 2
+      // several screens long at this size.
+      await tester.pumpWidget(text(tafsir: true));
+      await tester.pump();
+      final fifth = find.byKey(MushafPage.tafsirKey(5));
+      expect(onScreen(tester, fifth), isFalse);
+
+      await tester.pumpWidget(text(highlight: 4, tafsir: true));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(onScreen(tester, fifth), isTrue);
     });
   });
 

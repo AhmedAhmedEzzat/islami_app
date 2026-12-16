@@ -53,9 +53,13 @@ class _HadethDetailsViewState extends State<HadethDetailsView> {
     if (given != null) {
       _collection = _sameCollection(given);
     } else {
-      HadethService.loadAll().then((all) {
-        if (mounted) setState(() => _collection = _sameCollection(all));
-      });
+      HadethService.loadAll().then(
+        (all) {
+          if (mounted) setState(() => _collection = _sameCollection(all));
+        },
+        // Previous and next then stay off; the hadith itself still reads.
+        onError: (Object e) => debugPrint('Hadith collection not loaded: $e'),
+      );
     }
   }
 
