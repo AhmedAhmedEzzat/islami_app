@@ -13,11 +13,6 @@ void main() {
     Assets.timeBackground,
     Assets.vectorRight,
     Assets.vectorLeft,
-    Assets.onBoarding1,
-    Assets.onBoarding2,
-    Assets.onBoarding3,
-    Assets.onBoarding4,
-    Assets.onBoarding5,
   ];
 
   test('every picture the app names ships with it', () {
@@ -29,7 +24,9 @@ void main() {
   testWidgets('every picture decodes, at a sensible size', (tester) async {
     await tester.runAsync(() async {
       for (final path in pictures) {
-        final codec = await ui.instantiateImageCodec(File(path).readAsBytesSync());
+        final codec = await ui.instantiateImageCodec(
+          File(path).readAsBytesSync(),
+        );
         final image = (await codec.getNextFrame()).image;
         expect(image.width, inInclusiveRange(200, 1080), reason: path);
         image.dispose();
@@ -39,9 +36,16 @@ void main() {
   });
 
   test('nothing in assets/images is left unused', () {
-    final shipped = Directory('assets/images').listSync().whereType<File>().map((f) => f.path.replaceAll(r'\', '/'));
+    final shipped = Directory('assets/images')
+        .listSync()
+        .whereType<File>()
+        .map((f) => f.path.replaceAll(r'\', '/'));
     for (final path in shipped) {
-      expect(pictures, contains(path), reason: '$path is bundled but never shown');
+      expect(
+        pictures,
+        contains(path),
+        reason: '$path is bundled but never shown',
+      );
     }
   });
 }

@@ -52,7 +52,11 @@ abstract final class ShareCard {
 }
 
 class _PreviewDialog extends StatefulWidget {
-  const _PreviewDialog({required this.card, required this.citation, required this.fileName});
+  const _PreviewDialog({
+    required this.card,
+    required this.citation,
+    required this.fileName,
+  });
 
   final ShareCardFace card;
   final String citation;
@@ -69,14 +73,18 @@ class _PreviewDialogState extends State<_PreviewDialog> {
   Future<void> _share() async {
     setState(() => _busy = true);
     try {
-      final render = _boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+      final render =
+          _boundary.currentContext!.findRenderObject()!
+              as RenderRepaintBoundary;
       // 3x so the image is crisp when posted.
       final image = await render.toImage(pixelRatio: 3);
       final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
       final dir = await getTemporaryDirectory();
       final file = File('${dir.path}/${widget.fileName}.png');
       await file.writeAsBytes(bytes!.buffer.asUint8List());
-      await SharePlus.instance.share(ShareParams(files: [XFile(file.path)], text: widget.citation));
+      await SharePlus.instance.share(
+        ShareParams(files: [XFile(file.path)], text: widget.citation),
+      );
       if (mounted) Navigator.pop(context);
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -102,12 +110,19 @@ class _PreviewDialogState extends State<_PreviewDialog> {
             Row(
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
-                TextButton(onPressed: () => Navigator.pop(context), child: Text(context.l10n.cancel)),
+                TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: Text(context.l10n.cancel),
+                ),
                 const SizedBox(width: AppSpacing.sm),
                 FilledButton.icon(
                   onPressed: _busy ? null : _share,
                   icon: _busy
-                      ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
                       : const Icon(Icons.share),
                   label: Text(context.l10n.shareVerse),
                 ),
@@ -159,7 +174,12 @@ class ShareCardFace extends StatelessWidget {
             Text(
               heading!,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontFamily: 'Janna', fontSize: 20, color: green, fontWeight: FontWeight.w700),
+              style: const TextStyle(
+                fontFamily: 'Janna',
+                fontSize: 20,
+                color: green,
+                fontWeight: FontWeight.w700,
+              ),
             ),
             const SizedBox(height: AppSpacing.md),
           ],
@@ -187,15 +207,31 @@ class ShareCardFace extends StatelessWidget {
           Text(
             citation,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontFamily: 'Janna', fontSize: 13, color: green, fontWeight: FontWeight.w700),
+            style: const TextStyle(
+              fontFamily: 'Janna',
+              fontSize: 13,
+              color: green,
+              fontWeight: FontWeight.w700,
+            ),
           ),
           const SizedBox(height: AppSpacing.lg),
           const Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              SizedBox(width: 18, height: 18, child: CustomPaint(painter: SakinaMark(color: green))),
+              SizedBox(
+                width: 44,
+                height: 18,
+                child: CustomPaint(painter: SakinaMark(color: green)),
+              ),
               SizedBox(width: AppSpacing.xs),
-              Text('Sakina · سكينة', style: TextStyle(fontFamily: 'Janna', fontSize: 11, color: green)),
+              Text(
+                'Sakina',
+                style: TextStyle(
+                  fontFamily: 'Janna',
+                  fontSize: 11,
+                  color: green,
+                ),
+              ),
             ],
           ),
         ],

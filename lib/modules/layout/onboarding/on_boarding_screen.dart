@@ -4,17 +4,24 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../core/constants/prefs_keys.dart';
 import '../../../core/services/battery_check.dart';
 import '../../../core/services/notification_refresh.dart';
+import '../../../core/services/prayer_config.dart';
+import '../../../core/services/prayer_notification_service.dart';
 import '../../../core/services/prayer_times_service.dart';
 import '../../../core/services/shared_prefs_helper.dart';
 import '../../../core/state/settings_cubit.dart';
+import '../../../core/state/settings_state.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/l10n_ext.dart';
-import '../../../models/on_boarding_model.dart';
+import '../../../core/widgets/sakina_mark.dart';
 import '../../settings/prayer_notifications_prompt.dart';
 import '../layout_view.dart';
+import '../time/next_prayer_card.dart';
 import 'dot_indicator.dart';
 
+/// First-time setup in three steps: a welcome with the language, prayer times
+/// and the adhan, then the reminders. Every choice is live, so leaving at any
+/// point keeps what was already set.
 class OnBoardingScreen extends StatefulWidget {
   static const String routeName = '/onboarding';
 
@@ -25,22 +32,10 @@ class OnBoardingScreen extends StatefulWidget {
 }
 
 class _OnBoardingScreenState extends State<OnBoardingScreen> {
+  static const int _steps = 3;
+
   final PageController _pageController = PageController();
   int _currentIndex = 0;
-
-  /// The slides, then one page that sets up location and the adhan.
-  int get _lastIndex => OnBoardingSlide.values.length;
-
-  (String, String) _copy(BuildContext context, OnBoardingSlide slide) {
-    final l10n = context.l10n;
-    return switch (slide) {
-      OnBoardingSlide.welcome => (l10n.onboard1Title, l10n.onboard1Body),
-      OnBoardingSlide.readListen => (l10n.onboard2Title, l10n.onboard2Body),
-      OnBoardingSlide.ahadeth => (l10n.onboard3Title, l10n.onboard3Body),
-      OnBoardingSlide.tasbeh => (l10n.onboard4Title, l10n.onboard4Body),
-      OnBoardingSlide.timesRadio => (l10n.onboard5Title, l10n.onboard5Body),
-    };
-  }
 
   @override
   void dispose() {
@@ -55,135 +50,263 @@ class _OnBoardingScreenState extends State<OnBoardingScreen> {
     Navigator.pushReplacementNamed(context, LayoutView.routeName);
   }
 
+  void _goTo(int index) => _pageController.animateToPage(
+    index,
+    duration: AppDurations.slow,
+    curve: Curves.easeInOut,
+  );
+
   void _next() {
-    if (_currentIndex == _lastIndex) {
+    if (_currentIndex == _steps - 1) {
       _finish();
     } else {
-      _pageController.animateToPage(
-        _currentIndex + 1,
-        duration: AppDurations.slow,
-        curve: Curves.easeInOut,
-      );
+      _goTo(_currentIndex + 1);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final scheme = context.colors;
-    final pages = OnBoardingSlide.values;
+    final l10n = context.l10n;
+    final welcome = _currentIndex == 0;
 
     return Scaffold(
-      body: SafeArea(
-        child: Column(
-          children: [
-            Align(
-              alignment: AlignmentDirectional.centerEnd,
-              child: TextButton(
-                onPressed: _finish,
-                child: Text(context.l10n.skip),
-              ),
+      body: Column(
+        children: [
+          Expanded(
+            child: PageView(
+              controller: _pageController,
+              // Driven from onPageChanged rather than a scroll listener that
+              // called setState on every pixel of the drag.
+              onPageChanged: (index) => setState(() => _currentIndex = index),
+              children: [
+                const _WelcomePage(),
+                _StepFrame(onSkip: _finish, child: const _SetupPage()),
+                _StepFrame(onSkip: _finish, child: const _RemindersPage()),
+              ],
             ),
-            Expanded(
-              child: PageView.builder(
-                controller: _pageController,
-                itemCount: pages.length + 1,
-                // Driven from onPageChanged rather than a scroll listener that
-                // called setState on every pixel of the drag.
-                onPageChanged: (index) => setState(() => _currentIndex = index),
-                itemBuilder: (context, index) {
-                  if (index == pages.length) return const _SetupPage();
-                  final page = pages[index];
-                  final (title, body) = _copy(context, page);
-                  return Padding(
-                    padding: const EdgeInsets.all(AppSpacing.xl),
-                    child: Column(
+          ),
+          SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                AppSpacing.sm,
+                AppSpacing.lg,
+                AppSpacing.lg,
+              ),
+              child: welcome
+                  ? SizedBox(
+                      width: double.infinity,
+                      height: 52,
+                      child: FilledButton(
+                        onPressed: _next,
+                        child: Text(l10n.onboardStart),
+                      ),
+                    )
+                  : Row(
                       children: [
-                        // The picture gives way to the words: on a small
-                        // phone or with a large font it shrinks, and the
-                        // text scrolls if even that is not enough.
-                        Expanded(
-                          flex: 2,
-                          child: Image.asset(
-                            page.imagePath,
-                            excludeFromSemantics: true,
+                        SizedBox(
+                          width: 88,
+                          child: TextButton(
+                            onPressed: () => _goTo(_currentIndex - 1),
+                            child: Text(l10n.back),
                           ),
                         ),
-                        const SizedBox(height: AppSpacing.xl),
-                        Flexible(
-                          flex: 3,
-                          child: SingleChildScrollView(
-                            child: Column(
-                              children: [
-                                Text(
-                                  title,
-                                  textAlign: TextAlign.center,
-                                  style: context.texts.headlineSmall?.copyWith(
-                                    color: scheme.primary,
-                                  ),
-                                ),
-                                const SizedBox(height: AppSpacing.md),
-                                Text(
-                                  body,
-                                  textAlign: TextAlign.center,
-                                  style: context.texts.bodyLarge?.copyWith(
-                                    color: scheme.onSurfaceVariant,
-                                  ),
-                                ),
-                              ],
+                        Expanded(
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: List.generate(
+                              _steps,
+                              (i) => DotIndicator(isActive: i == _currentIndex),
+                            ),
+                          ),
+                        ),
+                        SizedBox(
+                          width: 88,
+                          child: FilledButton(
+                            onPressed: _next,
+                            child: Text(
+                              _currentIndex == _steps - 1
+                                  ? l10n.finish
+                                  : l10n.next,
                             ),
                           ),
                         ),
                       ],
                     ),
-                  );
-                },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Steps two and three: below the status bar, with Skip at the top.
+class _StepFrame extends StatelessWidget {
+  const _StepFrame({required this.onSkip, required this.child});
+
+  final VoidCallback onSkip;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      bottom: false,
+      child: Column(
+        children: [
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: TextButton(
+              onPressed: onSkip,
+              child: Text(context.l10n.skip),
+            ),
+          ),
+          Expanded(child: child),
+        ],
+      ),
+    );
+  }
+}
+
+/// Step one: the Kufi wordmark on the brand green, what Sakina is for, and the
+/// language, chosen before anything else has to be read.
+class _WelcomePage extends StatelessWidget {
+  const _WelcomePage();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final scheme = context.colors;
+    final top = MediaQuery.paddingOf(context).top;
+    final cubit = context.read<SettingsCubit>();
+    final language = context.select<SettingsCubit, String>(
+      (c) => c.state.locale?.languageCode ?? '',
+    );
+    final shown = language.isEmpty
+        ? Localizations.localeOf(context).languageCode
+        : language;
+
+    return SingleChildScrollView(
+      child: Column(
+        children: [
+          Container(
+            width: double.infinity,
+            padding: EdgeInsets.fromLTRB(
+              AppSpacing.xl,
+              top + AppSpacing.xxl,
+              AppSpacing.xl,
+              AppSpacing.xl,
+            ),
+            decoration: BoxDecoration(
+              color: scheme.primary,
+              borderRadius: const BorderRadius.vertical(
+                bottom: Radius.circular(32),
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.all(AppSpacing.lg),
-              child: Row(
-                children: [
-                  SizedBox(
-                    width: 80,
-                    child: _currentIndex == 0
-                        ? null
-                        : TextButton(
-                            onPressed: () => _pageController.animateToPage(
-                              _currentIndex - 1,
-                              duration: AppDurations.slow,
-                              curve: Curves.easeInOut,
-                            ),
-                            child: Text(context.l10n.back),
-                          ),
-                  ),
-                  Expanded(
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: List.generate(
-                        pages.length + 1,
-                        (i) => DotIndicator(isActive: i == _currentIndex),
-                      ),
+            child: Column(
+              children: [
+                Semantics(
+                  label: 'سكينة',
+                  child: SizedBox(
+                    width: 200,
+                    height: 200 * SakinaMark.aspect,
+                    child: CustomPaint(
+                      painter: SakinaMark(color: scheme.onPrimary),
                     ),
                   ),
-                  SizedBox(
-                    width: 80,
-                    child: Align(
-                      alignment: AlignmentDirectional.centerEnd,
-                      child: FilledButton(
-                        onPressed: _next,
-                        child: Text(
-                          _currentIndex == _lastIndex
-                              ? context.l10n.finish
-                              : context.l10n.next,
-                        ),
-                      ),
-                    ),
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                Text(
+                  l10n.onboardTagline,
+                  textAlign: TextAlign.center,
+                  style: context.texts.titleMedium?.copyWith(
+                    color: scheme.onPrimary,
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(AppSpacing.xl),
+            child: Column(
+              children: [
+                _Feature(
+                  icon: Icons.menu_book_outlined,
+                  title: l10n.onboardQuranTitle,
+                  body: l10n.onboardQuranBody,
+                ),
+                _Feature(
+                  icon: Icons.access_time,
+                  title: l10n.onboardTimesTitle,
+                  body: l10n.onboardTimesBody,
+                ),
+                _Feature(
+                  icon: Icons.blur_circular_outlined,
+                  title: l10n.onboardDhikrTitle,
+                  body: l10n.onboardDhikrBody,
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                SegmentedButton<String>(
+                  showSelectedIcon: false,
+                  segments: [
+                    ButtonSegment(
+                      value: 'ar',
+                      label: Text(l10n.languageArabic),
+                    ),
+                    ButtonSegment(
+                      value: 'en',
+                      label: Text(l10n.languageEnglish),
+                    ),
+                  ],
+                  selected: {shown == 'ar' ? 'ar' : 'en'},
+                  onSelectionChanged: (picked) =>
+                      cubit.setLocale(Locale(picked.first)),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Feature extends StatelessWidget {
+  const _Feature({required this.icon, required this.title, required this.body});
+
+  final IconData icon;
+  final String title;
+  final String body;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = context.colors;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+      child: Row(
+        children: [
+          CircleAvatar(
+            radius: 22,
+            backgroundColor: scheme.primaryContainer,
+            child: Icon(icon, color: scheme.onPrimaryContainer),
+          ),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: context.texts.titleSmall),
+                Text(
+                  body,
+                  style: context.texts.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -203,7 +326,8 @@ class _SetupPageState extends State<_SetupPage> with WidgetsBindingObserver {
   bool _locating = false;
   PrayerLocation _location = PrayerTimesService.currentLocation();
   BatteryStatus? _battery;
-  bool _batteryOpened = LocalStorageServices.getBool(PrefsKeys.setupBatteryOpened) ?? false;
+  bool _batteryOpened =
+      LocalStorageServices.getBool(PrefsKeys.setupBatteryOpened) ?? false;
 
   @override
   void initState() {
@@ -269,21 +393,19 @@ class _SetupPageState extends State<_SetupPage> with WidgetsBindingObserver {
       (c) => c.state.prayerNotifications,
     );
     final located = !_location.isFallback;
+    final config = context.select<SettingsCubit, PrayerConfig>(
+      (c) => c.state.prayerConfig,
+    );
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(AppSpacing.xl),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.xl,
+        0,
+        AppSpacing.xl,
+        AppSpacing.xl,
+      ),
       child: Column(
         children: [
-          CircleAvatar(
-            radius: 44,
-            backgroundColor: scheme.primaryContainer,
-            child: Icon(
-              Icons.mosque_outlined,
-              size: 44,
-              color: scheme.onPrimaryContainer,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.lg),
           Text(
             l10n.setupTitle,
             textAlign: TextAlign.center,
@@ -325,10 +447,26 @@ class _SetupPageState extends State<_SetupPage> with WidgetsBindingObserver {
             _SetupStep(
               icon: Icons.battery_saver_outlined,
               title: l10n.setupBatteryTitle,
-              body: _batteryDone ? l10n.setupBatteryDone : l10n.setupBatteryBody,
+              body: _batteryDone
+                  ? l10n.setupBatteryDone
+                  : l10n.setupBatteryBody,
               done: _batteryDone,
               action: l10n.setupBatteryAction,
               onPressed: _openBattery,
+            ),
+          ],
+          // Once the place is known, show what it gave, so the step is seen
+          // to have worked.
+          if (located) ...[
+            const SizedBox(height: AppSpacing.lg),
+            NextPrayerCard(
+              result: PrayerTimesService.computeFor(
+                coordinates: _location.coordinates,
+                date: DateTime.now(),
+                config: config,
+              ),
+              now: DateTime.now(),
+              subtitle: _location.name,
             ),
           ],
           const SizedBox(height: AppSpacing.lg),
@@ -407,6 +545,165 @@ class _SetupStep extends StatelessWidget {
                     ),
             ],
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Step three: what a reminder looks like, and the five most people want,
+/// each a live switch. The rest wait in Settings.
+class _RemindersPage extends StatelessWidget {
+  const _RemindersPage();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final scheme = context.colors;
+    final cubit = context.read<SettingsCubit>();
+
+    return BlocBuilder<SettingsCubit, SettingsState>(
+      builder: (context, state) => ListView(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.lg,
+          0,
+          AppSpacing.lg,
+          AppSpacing.xl,
+        ),
+        children: [
+          Text(
+            l10n.remindersStepTitle,
+            textAlign: TextAlign.center,
+            style: context.texts.headlineSmall?.copyWith(color: scheme.primary),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            l10n.remindersStepBody,
+            textAlign: TextAlign.center,
+            style: context.texts.bodyLarge?.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          const _SampleNotification(),
+          const SizedBox(height: AppSpacing.md),
+          Card(
+            color: scheme.surfaceContainer,
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              children: [
+                SwitchListTile(
+                  value: state.prayerNotifications,
+                  title: Text(l10n.setupAdhanTitle),
+                  subtitle: Text(l10n.setupAdhanBody),
+                  secondary: const Icon(Icons.notifications_active_outlined),
+                  // Turning it on asks the phone first.
+                  onChanged: (on) => on
+                      ? turnOnPrayerNotifications(context)
+                      : cubit.setPrayerNotifications(false),
+                ),
+                SwitchListTile(
+                  value: state.adhkarReminders,
+                  title: Text(l10n.adhkarRemindersSetting),
+                  subtitle: Text(l10n.adhkarRemindersSubtitle),
+                  secondary: const Icon(Icons.wb_twilight),
+                  onChanged: cubit.setAdhkarReminders,
+                ),
+                SwitchListTile(
+                  value: state.khatmaReminders,
+                  title: Text(l10n.khatmaReminderSetting),
+                  subtitle: Text(l10n.khatmaReminderSubtitle),
+                  secondary: const Icon(Icons.flag_outlined),
+                  onChanged: cubit.setKhatmaReminders,
+                ),
+                SwitchListTile(
+                  value: state.fridayKahf,
+                  title: Text(l10n.fridayKahfSetting),
+                  subtitle: Text(l10n.remindersKahfSubtitle),
+                  secondary: const Icon(Icons.menu_book_outlined),
+                  onChanged: cubit.setFridayKahf,
+                ),
+                SwitchListTile(
+                  value: state.fastingAlerts.contains(
+                    FastingAlert.mondayThursday,
+                  ),
+                  title: Text(l10n.remindersFastingTitle),
+                  subtitle: Text(l10n.fastMondayThursdaySubtitle),
+                  secondary: const Icon(Icons.event_repeat_outlined),
+                  onChanged: (_) =>
+                      cubit.toggleFastingAlert(FastingAlert.mondayThursday),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Text(
+            l10n.remindersStepMore,
+            textAlign: TextAlign.center,
+            style: context.texts.bodySmall?.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A picture of a reminder as the phone shows it, so the switches below mean
+/// something before the first one arrives.
+class _SampleNotification extends StatelessWidget {
+  const _SampleNotification();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final scheme = context.colors;
+    return ExcludeSemantics(
+      child: Card(
+        color: scheme.surfaceContainerHighest,
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.md),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                padding: const EdgeInsets.all(5),
+                decoration: BoxDecoration(
+                  color: scheme.primary,
+                  borderRadius: BorderRadius.circular(9),
+                ),
+                child: CustomPaint(
+                  painter: SakinaMark(color: scheme.onPrimary),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l10n.remindersSampleApp,
+                      style: context.texts.labelSmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      l10n.remindersSampleTitle,
+                      style: context.texts.titleSmall,
+                    ),
+                    Text(
+                      l10n.remindersSampleBody,
+                      style: context.texts.bodySmall,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

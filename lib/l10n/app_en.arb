@@ -151,16 +151,6 @@
   "back": "Back",
   "next": "Next",
   "finish": "Finish",
-  "onboard1Title": "Welcome to Sakina",
-  "onboard1Body": "Your quiet companion for Quran, dhikr and prayer.",
-  "onboard2Title": "Read and listen",
-  "onboard2Body": "All 114 suras, with recitation you can play as you follow along.",
-  "onboard3Title": "An-Nawawi's Forty",
-  "onboard3Body": "Short readings to return to whenever you have a moment.",
-  "onboard4Title": "Tasbeh",
-  "onboard4Body": "Keep your count of سبحان الله، الحمد لله، الله أكبر.",
-  "onboard5Title": "Prayer times and radio",
-  "onboard5Body": "Accurate times for where you are, and live Quran radio for free.",
   "pageOf": "Page {current} of {total}",
   "@pageOf": {
     "placeholders": {
@@ -404,7 +394,7 @@
   "trackerThisWeek": "This week",
   "trackerHint": "Tap a prayer when you have prayed it.",
   "notifyPrayer": "Notify",
-  "notificationsOffHint": "Turn on prayer notifications first.",
+  "notificationsOffHint": "Turn this on for the adhan and for daily reminders. Everything else here appears once it is on.",
   "enable": "Turn on",
   "prayerSettingsSection": "Calculation",
   "madhabTitle": "Asr calculation",
@@ -718,7 +708,16 @@
   "offlineTafsirDone": "Tafsir saved for reading offline",
   "offlineTafsirFailed": "Download stopped. Check the connection and try again.",
   "deleteTafsirConfirm": "Delete the saved tafsir? Each sura downloads again when you open it.",
-  "@offlineTafsirSaved": {"placeholders": {"saved": {"type": "int"}, "total": {"type": "int"}}},
+  "@offlineTafsirSaved": {
+    "placeholders": {
+      "saved": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
   "tafsirUnavailableWeb": "Tafsir needs an internet connection.",
   "listenSubtitleWeb": "Play any sura with any reciter",
   "myNotesSection": "Highlight and note",
@@ -737,7 +736,13 @@
   "savedNotes": "Notes and highlights",
   "noNotes": "No notes or highlights yet. Tap any verse while reading to highlight it or write a note.",
   "highlighted": "Highlighted",
-  "@highlightIn": {"placeholders": {"color": {"type": "String"}}},
+  "@highlightIn": {
+    "placeholders": {
+      "color": {
+        "type": "String"
+      }
+    }
+  },
   "hifzTitle": "Memorisation",
   "hifzNotStarted": "Not started",
   "hifzLearning": "Learning",
@@ -753,11 +758,47 @@
   "hifzHard": "Hard",
   "hifzRevised": "Revised",
   "hifzNextRevision": "Memorised · next revision {date}",
-  "@hifzPercent": {"placeholders": {"percent": {"type": "String"}}},
-  "@hifzSummary": {"placeholders": {"memorised": {"type": "int"}, "learning": {"type": "int"}, "verses": {"type": "int"}}},
-  "@hifzDueToday": {"placeholders": {"count": {"type": "int"}}},
-  "@hifzOverdue": {"placeholders": {"days": {"type": "int"}}},
-  "@hifzNextRevision": {"placeholders": {"date": {"type": "String"}}},
+  "@hifzPercent": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "@hifzSummary": {
+    "placeholders": {
+      "memorised": {
+        "type": "int"
+      },
+      "learning": {
+        "type": "int"
+      },
+      "verses": {
+        "type": "int"
+      }
+    }
+  },
+  "@hifzDueToday": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@hifzOverdue": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "@hifzNextRevision": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "dateConverter": "Date converter",
   "gregorianToHijri": "Gregorian → Hijri",
   "hijriToGregorian": "Hijri → Gregorian",
@@ -766,8 +807,20 @@
   "yearLabel": "Year",
   "daysFromToday": "{days, plural, =0{Today} =1{Tomorrow} other{In {days} days}}",
   "daysAgo": "{days, plural, =1{Yesterday} other{{days} days ago}}",
-  "@daysFromToday": {"placeholders": {"days": {"type": "int"}}},
-  "@daysAgo": {"placeholders": {"days": {"type": "int"}}},
+  "@daysFromToday": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "@daysAgo": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
   "hifzRevisionDue": "Memorised · due for revision",
   "customAdhanTitle": "Your own recording",
   "bundledAdhans": "With the app",
@@ -791,7 +844,13 @@
   "dhikrRemindersSetting": "Dhikr reminders",
   "dhikrOff": "Off",
   "dhikrEvery": "{hours, plural, =1{Every hour} other{Every {hours} hours}}, from sunrise to Isha",
-  "@dhikrEvery": {"placeholders": {"hours": {"type": "int"}}},
+  "@dhikrEvery": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
   "qadaFasts": "Fasts to make up",
   "qadaFastsHint": "Missed days of Ramadan",
   "repeatRange": "Repeat verses…",
@@ -803,13 +862,46 @@
   "rangeTimes": "{n, plural, =2{Twice} other{{n} times}}",
   "startRange": "Start",
   "rangeStatus": "Verse {ayah} · {from}–{to} ×{passes}",
-  "@rangeTimes": {"placeholders": {"n": {"type": "int"}}},
-  "@rangeStatus": {"placeholders": {"ayah": {"type": "int"}, "from": {"type": "int"}, "to": {"type": "int"}, "passes": {"type": "int"}}},
+  "@rangeTimes": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "@rangeStatus": {
+    "placeholders": {
+      "ayah": {
+        "type": "int"
+      },
+      "from": {
+        "type": "int"
+      },
+      "to": {
+        "type": "int"
+      },
+      "passes": {
+        "type": "int"
+      }
+    }
+  },
   "trackerLast30": "The last 30 days",
   "trackerBestStreak": "{days, plural, =0{Best run of complete days: none yet} =1{Best run of complete days: 1 day} other{Best run of complete days: {days} days}}",
   "percentValue": "{n}%",
-  "@trackerBestStreak": {"placeholders": {"days": {"type": "int"}}},
-  "@percentValue": {"placeholders": {"n": {"type": "int"}}},
+  "@trackerBestStreak": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "@percentValue": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "deedsTitle": "Today's good deeds",
   "deedsProgress": "{done} of {total} done",
   "deedsStreak": "{days, plural, =1{1 full day in a row} other{{days} full days in a row}}",
@@ -823,10 +915,31 @@
   "deedSunnah": "Sunnah prayers",
   "deedWitr": "Witr",
   "deedSadaqa": "Charity",
-  "@deedsProgress": {"placeholders": {"done": {"type": "int"}, "total": {"type": "int"}}},
-  "@deedsStreak": {"placeholders": {"days": {"type": "int"}}},
+  "@deedsProgress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "@deedsStreak": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
   "deedsDeleteConfirm": "Delete \"{name}\" from your deeds?",
-  "@deedsDeleteConfirm": {"placeholders": {"name": {"type": "String"}}},
+  "@deedsDeleteConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "backupSection": "Backup",
   "backupSave": "Save a backup",
   "backupSaveSubtitle": "Bookmarks, notes, memorisation, prayer log, deeds and settings, in one file to keep in Drive, email or WhatsApp",
@@ -839,7 +952,13 @@
   "backupRestoreConfirm": "Your bookmarks, notes, memorisation, prayer log, deeds and settings on this phone will be replaced with those in the backup.",
   "backupRestoreConfirmDated": "Your bookmarks, notes, memorisation, prayer log, deeds and settings on this phone will be replaced with those in the backup from {when}.",
   "backupRestored": "Backup restored.",
-  "@backupRestoreConfirmDated": {"placeholders": {"when": {"type": "String"}}},
+  "@backupRestoreConfirmDated": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
   "namesLearnTitle": "Learn the Names",
   "namesCards": "Cards",
   "namesQuiz": "Quiz",
@@ -859,15 +978,63 @@
   "namesQuizWhatNext": "Which name comes after it?",
   "namesQuizNext": "Next",
   "namesQuizFinish": "See the score",
-  "@namesLearned": {"placeholders": {"learned": {"type": "int"}, "total": {"type": "int"}}},
-  "@namesWhichIs": {"placeholders": {"n": {"type": "String"}}},
-  "@namesQuizScore": {"placeholders": {"score": {"type": "int"}, "total": {"type": "int"}}},
-  "@namesQuizProgress": {"placeholders": {"n": {"type": "int"}, "total": {"type": "int"}}},
+  "@namesLearned": {
+    "placeholders": {
+      "learned": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "@namesWhichIs": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "@namesQuizScore": {
+    "placeholders": {
+      "score": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "@namesQuizProgress": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
   "shareTimetable": "Share this month",
   "timetableShareTitle": "Prayer times · {place} · {month}",
-  "@timetableShareTitle": {"placeholders": {"place": {"type": "String"}, "month": {"type": "String"}}},
+  "@timetableShareTitle": {
+    "placeholders": {
+      "place": {
+        "type": "String"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  },
   "timetableShareTitleNoPlace": "Prayer times · {month}",
-  "@timetableShareTitleNoPlace": {"placeholders": {"month": {"type": "String"}}},
+  "@timetableShareTitleNoPlace": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
   "offlineRecitations": "Offline recitations",
   "offlineRecitationsSubtitle": "Play any sura with any reciter, or save it for offline listening",
   "surasDownloaded": "{n} suras downloaded",
@@ -1046,8 +1213,12 @@
   "azkarChapterProgress": "{done} of {total} done",
   "@azkarChapterProgress": {
     "placeholders": {
-      "done": {"type": "int"},
-      "total": {"type": "int"}
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
     }
   },
   "azkarCardActions": "More options",
@@ -1055,9 +1226,21 @@
   "azkarEveningNow": "Counting for this evening",
   "azkarSessionDone": "Done for today",
   "qiblaTurnRight": "Turn right {degrees}°",
-  "@qiblaTurnRight": {"placeholders": {"degrees": {"type": "int"}}},
+  "@qiblaTurnRight": {
+    "placeholders": {
+      "degrees": {
+        "type": "int"
+      }
+    }
+  },
   "qiblaTurnLeft": "Turn left {degrees}°",
-  "@qiblaTurnLeft": {"placeholders": {"degrees": {"type": "int"}}},
+  "@qiblaTurnLeft": {
+    "placeholders": {
+      "degrees": {
+        "type": "int"
+      }
+    }
+  },
   "qiblaLocating": "Finding your location…",
   "qiblaChangeLocation": "Change",
   "qiblaSetLocation": "Set location",
@@ -1071,11 +1254,22 @@
   "prayerMoreOptionsHint": "Far north or south, and minute-by-minute corrections",
   "otherRemindersTitle": "Other reminders",
   "otherRemindersSubtitle": "{count, plural, =0{All off} =1{1 on} other{{count} on}} · hadith, adhkar, sunnah and fasting",
-  "@otherRemindersSubtitle": {"placeholders": {"count": {"type": "int"}}},
+  "@otherRemindersSubtitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "dailyRemindersHeader": "Every day",
-  "notificationsOffHint": "Turn this on for the adhan and for daily reminders. Everything else here appears once it is on.",
   "zikrReference": "Hisn al-Muslim, no. {number}",
-  "@zikrReference": {"placeholders": {"number": {"type": "int"}}},
+  "@zikrReference": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
   "privacyTitle": "Your privacy",
   "privacySubtitle": "No ads and no tracking",
   "privacyIntro": "Sakina has no ads, no tracking and no account. Nothing about you is sent to us.",
@@ -1091,7 +1285,13 @@
   "dailyLimitSetting": "Reminders a day",
   "dailyLimitNone": "No limit",
   "dailyLimitAtMost": "At most {count}",
-  "@dailyLimitAtMost": {"placeholders": {"count": {"type": "int"}}},
+  "@dailyLimitAtMost": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "dailyLimitNote": "The adhan and fasting alerts are never counted. Dhikr reminders are left out first.",
   "remindersPausedToday": "Reminders paused for today",
   "setupBatteryTitle": "Keep the adhan on time",
@@ -1100,17 +1300,44 @@
   "setupBatteryAction": "Open settings",
   "adhanHelpBatteryOpen": "Battery settings",
   "deedsWeek": "{days, plural, =1{1 full day this week} other{{days} full days this week}}",
-  "@deedsWeek": {"placeholders": {"days": {"type": "int"}}},
+  "@deedsWeek": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
   "readingDaysWeek": "days read this week",
   "trackerWeekDays": "{kept} of {outOf} days this week",
-  "@trackerWeekDays": {"placeholders": {"kept": {"type": "int"}, "outOf": {"type": "int"}}},
+  "@trackerWeekDays": {
+    "placeholders": {
+      "kept": {
+        "type": "int"
+      },
+      "outOf": {
+        "type": "int"
+      }
+    }
+  },
   "trackerWeekNone": "Your week starts with the next prayer",
   "trackerSteady": "{days, plural, =1{Steady for 1 day} other{Steady for {days} days}}",
-  "@trackerSteady": {"placeholders": {"days": {"type": "int"}}},
+  "@trackerSteady": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
   "trackerWelcomeBack": "Welcome back. Every prayer counts.",
   "trackerGraceNote": "One missed day a week is forgiven, and excused days are left out.",
   "trackerBestSteady": "{days, plural, =0{Longest steady run: none yet} =1{Longest steady run: 1 day} other{Longest steady run: {days} days}}",
-  "@trackerBestSteady": {"placeholders": {"days": {"type": "int"}}},
+  "@trackerBestSteady": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
   "dayModesTitle": "Days that count differently",
   "excusedSetting": "Excused from prayer",
   "excusedSubtitle": "For days you are excused, such as during a period. Tracking pauses and these days never count against you.",
@@ -1119,34 +1346,98 @@
   "travelSubtitle": "Dhuhr, Asr and Isha may be shortened to two rak'ahs, and in most schools Dhuhr with Asr and Maghrib with Isha may be combined.",
   "travelTwoRakahs": "2 rak'ahs while travelling",
   "dayModeSince": "On since {date}",
-  "@dayModeSince": {"placeholders": {"date": {"type": "String"}}},
+  "@dayModeSince": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "khatmaRamadanInvite": "Plan your Ramadan khatma",
   "khatmaRamadanSoon": "Finish the Quran in Ramadan, starting {date}",
-  "@khatmaRamadanSoon": {"placeholders": {"date": {"type": "String"}}},
+  "@khatmaRamadanSoon": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "khatmaRamadanNow": "Finish the Quran by the end of Ramadan: {days} days left",
-  "@khatmaRamadanNow": {"placeholders": {"days": {"type": "int"}}},
+  "@khatmaRamadanNow": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
   "khatmaRamadanChoice": "Ramadan",
   "khatmaRamadanStarts": "Starts on 1 Ramadan ({date}) and ends with the month",
-  "@khatmaRamadanStarts": {"placeholders": {"date": {"type": "String"}}},
+  "@khatmaRamadanStarts": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "khatmaRamadanEnds": "Starts today and ends with Ramadan",
   "khatmaAfterRamadan": "Keep the Quran close after Ramadan",
   "khatmaAfterRamadanSubtitle": "A page a day: a full khatma in under two years",
   "khatmaPageADay": "A page a day",
   "khatmaBeginsOn": "Begins {date}",
-  "@khatmaBeginsOn": {"placeholders": {"date": {"type": "String"}}},
+  "@khatmaBeginsOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "khatmaBeginsOnBody": "Your khatma begins on {date}. Reading before then counts too.",
-  "@khatmaBeginsOnBody": {"placeholders": {"date": {"type": "String"}}},
+  "@khatmaBeginsOnBody": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "lastTenSetting": "The last ten nights of Ramadan",
   "lastTenSubtitle": "An hour after Isha each night, with the du'a for Laylat al-Qadr on the odd nights",
   "lastTenTitle": "Night {night} of Ramadan",
-  "@lastTenTitle": {"placeholders": {"night": {"type": "int"}}},
+  "@lastTenTitle": {
+    "placeholders": {
+      "night": {
+        "type": "int"
+      }
+    }
+  },
   "lastTenBody": "One of the last ten nights: a time to pray, read and make du'a.",
   "lastTenOddBody": "\"Seek Laylat al-Qadr in the odd nights of the last ten\" (Bukhari 2017).\nAllahumma innaka 'afuwwun tuhibbul-'afwa fa'fu 'anni: O Allah, You pardon and love to pardon, so pardon me (Tirmidhi 3513).",
   "shareGreeting": "Share a greeting",
   "eidMubarak": "Eid Mubarak",
   "greetingRamadanCitation": "Ramadan {year} AH",
-  "@greetingRamadanCitation": {"placeholders": {"year": {"type": "int"}}},
+  "@greetingRamadanCitation": {
+    "placeholders": {
+      "year": {
+        "type": "int"
+      }
+    }
+  },
   "greetingRamadanTranslation": "May Allah accept our fasting and night prayers, and yours.",
   "greetingEidCitation": "What the Companions said to one another on Eid (Ibn Hajar, Fath al-Bari)",
-  "greetingEidTranslation": "May Allah accept it from us and from you."
+  "greetingEidTranslation": "May Allah accept it from us and from you.",
+  "onboardTagline": "Quran, prayer and dhikr, in one quiet place.",
+  "onboardQuranTitle": "The Mushaf with tafsir",
+  "onboardQuranBody": "Touch and hold any verse to read its tafsir",
+  "onboardTimesTitle": "Prayer times and the adhan",
+  "onboardTimesBody": "Times for where you are, and the adhan even with the app closed",
+  "onboardDhikrTitle": "Adhkar and tasbeh",
+  "onboardDhikrBody": "Morning and evening adhkar, and a counter for tasbeh",
+  "onboardStart": "Start",
+  "remindersStepTitle": "Choose your reminders",
+  "remindersStepBody": "This is how a reminder reaches you. You can change it any time.",
+  "remindersSampleApp": "Sakina · now",
+  "remindersSampleTitle": "Evening adhkar",
+  "remindersSampleBody": "Time for the evening adhkar. Tap to start.",
+  "remindersStepMore": "More reminders, like Duha, the night prayer and the white days, are in Settings, under Reminders.",
+  "remindersKahfSubtitle": "On Friday morning",
+  "remindersFastingTitle": "Fasting Mondays and Thursdays"
 }

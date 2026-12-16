@@ -200,21 +200,26 @@ a source; the app says so under each one.
 
 ## Brand artwork
 
-The launcher icon, adaptive icon and native splash images are generated from
-Dart, because this machine has no image tooling:
+The mark is the word سكينة in Reem Kufi Bold (SIL OFL, `tool/brand/OFL-ReemKufi.txt`).
+Two scripts draw everything from that one font, so the icon, the splash and the
+in-app mark always match:
 
 ```bash
-flutter test tool/generate_brand_assets_test.dart   # writes assets/brand/*.png
-dart run flutter_launcher_icons
-dart run flutter_native_splash:create
+pip install pillow fonttools uharfbuzz        # Pillow needs libraqm for Arabic
+python3 tool/generate_brand_assets.py         # launcher, adaptive, monochrome, splash, iOS
+python3 tool/brand/word_path.py               # lib/core/widgets/sakina_word_path.dart
 ```
 
-`SakinaMark` in `lib/core/widgets/sakina_mark.dart` is the single definition of
-the mark. The icon, the native splash and the in-app splash all paint it, which
-is what makes the native-to-Dart handoff seamless. After regenerating the native
-splash, check that `NormalTheme`'s `android:windowBackground` in all four
-`values*/styles.xml` files is the brand colour and not `?android:colorBackground`.
-The generator resets it, and that window is what flashes white otherwise.
+`generate_brand_assets.py` writes the Android mipmaps and drawables, the iOS
+app icon and launch images, and `assets/brand/*.png` directly, so
+`flutter_launcher_icons` and `flutter_native_splash` are not needed. Their YAML
+files are kept in step in case you run them. If you do, check afterwards that
+`NormalTheme`'s `android:windowBackground` in all four `values*/styles.xml`
+files is still the brand colour and not `?android:colorBackground`, because the
+splash generator resets it and that window is what flashes white otherwise.
+
+`SakinaMark` in `lib/core/widgets/sakina_mark.dart` paints the word from the
+generated outline, with no font or image to load.
 
 ## Architecture
 
