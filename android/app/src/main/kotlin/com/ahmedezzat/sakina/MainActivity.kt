@@ -1,11 +1,13 @@
 package com.ahmedezzat.sakina
 
 import android.content.Intent
-import io.flutter.embedding.android.FlutterActivity
+import com.ryanheise.audioservice.AudioServiceActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
-class MainActivity : FlutterActivity() {
+// AudioServiceActivity is a FlutterActivity that shares its engine with the
+// background playback service, so audio keeps going when the app is closed.
+class MainActivity : AudioServiceActivity() {
     private val sounds = AdhanSounds(this)
     private val files = TextFiles(this)
 
