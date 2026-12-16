@@ -64,6 +64,10 @@ class _QuranDetailsViewState extends State<QuranDetailsView> {
   /// The mushaf page on screen, 1-based.
   int _page = 1;
 
+  /// [_page] for the title bar alone: turning a page updates the page number
+  /// there without rebuilding the reader and the page it shows.
+  final ValueNotifier<int> _pageShown = ValueNotifier(1);
+
   /// Reading with every bar hidden, page alone on screen like the print.
   bool _focused = false;
 
@@ -77,6 +81,7 @@ class _QuranDetailsViewState extends State<QuranDetailsView> {
 
   @override
   void dispose() {
+    _pageShown.dispose();
     if (_focused) {
       FocusMode.on.value = false;
       SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
@@ -90,9 +95,8 @@ class _QuranDetailsViewState extends State<QuranDetailsView> {
     LocalStorageServices.setBool(PrefsKeys.focusHintShown, true);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(context.l10n.focusHint)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(context.l10n.focusHint)));
     });
   }
 
@@ -136,6 +140,7 @@ class _QuranDetailsViewState extends State<QuranDetailsView> {
             _initialPage ??
             _resumePage(layout, int.parse(suraId)) ??
             layout.pageOf(VerseRef(int.parse(suraId), ayah));
+        _pageShown.value = _page;
         // The flowing view has no pages; it opens at the page's first verse.
         if (_initialPage != null && _initialAyah == null) {
           final first = layout.firstWord(_page);
@@ -164,7 +169,10 @@ class _QuranDetailsViewState extends State<QuranDetailsView> {
   /// rating.
   bool _noteKhatma(int page, int? facing) {
     // One after the other: both write the same day's list.
-    unawaited(ReadingStats.notePage(page).then((_) => facing == null ? null : ReadingStats.notePage(facing)));
+    unawaited(
+      ReadingStats.notePage(page)
+          .then((_) => facing == null ? null : ReadingStats.notePage(facing)),
+    );
     final leftBefore =
         Khatma.notifier.value?.pagesLeftToday(DateTime.now()) ?? 0;
     final completed =
@@ -217,18 +225,16 @@ class _QuranDetailsViewState extends State<QuranDetailsView> {
       );
     }
 
+    _page = page;
+    _pageShown.value = page;
+    // Only a new sura changes anything beyond the page number in the title.
     if (shown != current) {
       final model = _model(shown);
       RecentSuras.remember(model);
       QuranService.loadSura('$shown').then((v) {
         if (mounted) setState(() => _verses = v);
       });
-      setState(() {
-        _page = page;
-        _sura = model;
-      });
-    } else {
-      setState(() => _page = page);
+      setState(() => _sura = model);
     }
   }
 
@@ -260,6 +266,7 @@ class _QuranDetailsViewState extends State<QuranDetailsView> {
         _verses.length,
       );
       _page = layout.pageOf(VerseRef(int.parse(sura.suraID), ayah));
+      _pageShown.value = _page;
     } else {
       // And the flowing text at the top of the page that was showing.
       final first = layout
@@ -276,6 +283,10 @@ class _QuranDetailsViewState extends State<QuranDetailsView> {
   /// The Quran text size, changed without leaving the page being read.
   Future<void> _pickTextSize() async {
     final cubit = context.read<SettingsCubit>();
+    // On the page view anything under 100% looks the same as 100%, because a
+    // page is always set to fill the screen, so the slider starts there.
+    final mushaf = cubit.state.mushafView;
+    final min = mushaf ? 1.0 : SettingsState.minFontScale;
     await showFittedSheet<void>(
       context,
       builder: (context) => BlocBuilder<SettingsCubit, SettingsState>(
@@ -284,21 +295,42 @@ class _QuranDetailsViewState extends State<QuranDetailsView> {
         builder: (context, state) => SafeArea(
           top: false,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.lg),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              0,
+              AppSpacing.lg,
+              AppSpacing.lg,
+            ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(context.l10n.quranTextSize, style: context.texts.titleMedium),
+                Text(
+                  context.l10n.quranTextSize,
+                  style: context.texts.titleMedium,
+                ),
+                if (mushaf) ...[
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    context.l10n.mushafTextSizeHint,
+                    style: context.texts.bodyMedium?.copyWith(
+                      color: context.colors.onSurfaceVariant,
+                    ),
+                  ),
+                ],
                 Row(
                   children: [
                     const Icon(Icons.text_decrease),
                     Expanded(
                       child: Slider(
-                        value: state.quranFontScale,
-                        min: SettingsState.minFontScale,
+                        value: state.quranFontScale.clamp(
+                          min,
+                          SettingsState.maxFontScale,
+                        ),
+                        min: min,
                         max: SettingsState.maxFontScale,
-                        divisions: 12,
+                        divisions: ((SettingsState.maxFontScale - min) * 10)
+                            .round(),
                         label: '${(state.quranFontScale * 100).round()}%',
                         onChanged: cubit.setQuranFontScale,
                       ),
@@ -365,10 +397,13 @@ class _QuranDetailsViewState extends State<QuranDetailsView> {
                                   : sura.suraNameEN,
                             ),
                             if (ready && mushaf)
-                              Text(
-                                context.l10n.mushafPageTitle(_page),
-                                style: context.texts.labelMedium?.copyWith(
-                                  color: context.colors.onSurfaceVariant,
+                              ValueListenableBuilder<int>(
+                                valueListenable: _pageShown,
+                                builder: (context, page, _) => Text(
+                                  context.l10n.mushafPageTitle(page),
+                                  style: context.texts.labelMedium?.copyWith(
+                                    color: context.colors.onSurfaceVariant,
+                                  ),
                                 ),
                               ),
                           ],
@@ -541,7 +576,9 @@ class _QuranDetailsViewState extends State<QuranDetailsView> {
                 bookmarkedVerses: context.read<BookmarksCubit>().versesIn(
                   suraNumber,
                 ),
-                tintedVerses: context.watch<VerseNotesCubit>().tintsIn(suraNumber),
+                tintedVerses: context.watch<VerseNotesCubit>().tintsIn(
+                  suraNumber,
+                ),
                 initialAyah: _initialAyah,
               ),
             );

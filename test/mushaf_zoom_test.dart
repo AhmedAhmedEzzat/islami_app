@@ -85,10 +85,40 @@ void main() {
   });
 
   testWidgets('a verse can still be opened from an enlarged page', (tester) async {
-    VerseRef? tapped;
-    await pump(tester, 3, 1.6, onVerseTap: (v) => tapped = v);
-    await tester.tap(find.textContaining('۝').first);
-    expect(tapped?.sura, 2);
+    VerseRef? held;
+    await pump(tester, 3, 1.6, onVerseTap: (v) => held = v);
+    await tester.longPress(find.textContaining('۝').first);
+    expect(held?.sura, 2);
+  });
+
+  // A tap belongs to the page (it shows or hides the bars), so only holding a
+  // verse opens it. Both on the printed page and on an enlarged one.
+  for (final zoom in [1.0, 1.6]) {
+    testWidgets('at ${(zoom * 100).round()}% holding a verse opens it and a tap does not', (tester) async {
+      final opened = <VerseRef>[];
+      await pump(tester, 3, zoom, onVerseTap: opened.add);
+      await tester.tap(find.textContaining('۝').first);
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(opened, isEmpty);
+      await tester.longPress(find.textContaining('۝').first);
+      expect(opened, hasLength(1));
+      expect(opened.single.sura, 2);
+    });
+  }
+
+  testWidgets('the printed page keeps the same type size from page to page', (tester) async {
+    double fontSize() => tester
+        .widgetList<Text>(find.byType(Text))
+        .firstWhere((t) => t.style?.fontFamily == 'AmiriQuran')
+        .style!
+        .fontSize!;
+    // Left and right hand pages, with and without a hizb mark in the margin.
+    await pump(tester, 3, 1);
+    final first = fontSize();
+    for (final page in [4, 5, 6, 7, 8, 9, 10, 11]) {
+      await pump(tester, page, 1);
+      expect(fontSize(), closeTo(first, 0.01), reason: 'page $page');
+    }
   });
 
   // The whole mushaf, as the Quran tab shows it, and not just one sheet: its

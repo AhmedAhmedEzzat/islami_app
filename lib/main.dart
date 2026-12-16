@@ -157,6 +157,11 @@ class SakinaApp extends StatelessWidget {
             !setEquals(a.sunnahAlerts, b.sunnahAlerts),
         listener: (_, state) => _reschedule(state),
         child: BlocBuilder<SettingsCubit, SettingsState>(
+          // The app itself only follows the language and the theme. Rebuilding
+          // it for every other setting (a text size slider sends one per
+          // tick) redid the theme and every route's dependents for nothing.
+          buildWhen: (a, b) =>
+              a.locale != b.locale || a.themeMode != b.themeMode,
           builder: (context, state) {
             // hijri keeps its language in a mutable global, so it has to be set
             // whenever the resolved locale changes. setLocal throws on a locale
