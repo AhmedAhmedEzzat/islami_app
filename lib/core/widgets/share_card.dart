@@ -175,7 +175,7 @@ class ShareCardFace extends StatelessWidget {
               heading!,
               textAlign: TextAlign.center,
               style: const TextStyle(
-                fontFamily: 'Janna',
+                fontFamily: 'Plex',
                 fontSize: 20,
                 color: green,
                 fontWeight: FontWeight.w700,
@@ -188,7 +188,7 @@ class ShareCardFace extends StatelessWidget {
             textAlign: TextAlign.center,
             textDirection: TextDirection.rtl,
             style: TextStyle(
-              fontFamily: quran ? 'AmiriQuran' : 'Janna',
+              fontFamily: quran ? 'AmiriQuran' : 'Plex',
               fontSize: quran ? 22 : 18,
               height: quran ? 2.0 : 1.8,
               color: ink,
@@ -208,7 +208,7 @@ class ShareCardFace extends StatelessWidget {
             citation,
             textAlign: TextAlign.center,
             style: const TextStyle(
-              fontFamily: 'Janna',
+              fontFamily: 'Plex',
               fontSize: 13,
               color: green,
               fontWeight: FontWeight.w700,
@@ -227,7 +227,7 @@ class ShareCardFace extends StatelessWidget {
               Text(
                 'Sakina',
                 style: TextStyle(
-                  fontFamily: 'Janna',
+                  fontFamily: 'Plex',
                   fontSize: 11,
                   color: green,
                 ),

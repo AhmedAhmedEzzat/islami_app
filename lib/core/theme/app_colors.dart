@@ -10,7 +10,6 @@ class SakinaColors extends ThemeExtension<SakinaColors> {
     required this.versePanel,
     required this.verseText,
     required this.nextPrayer,
-    required this.ornamentTint,
   });
 
   /// Background of a single Quran verse card.
@@ -22,23 +21,18 @@ class SakinaColors extends ThemeExtension<SakinaColors> {
   /// Highlight for the upcoming prayer in the prayer strip.
   final Color nextPrayer;
 
-  /// Tint applied to the decorative PNG ornaments.
-  final Color ornamentTint;
-
   /// A pale sage page for the verses, with ink a shade darker than body
-  /// text; the ornaments are gold so they read as decoration, not content.
+  /// text.
   static const light = SakinaColors(
     versePanel: Color(0xFFEEF4EF),
     verseText: Color(0xFF0F3328),
     nextPrayer: Color(0xFF1F6B57),
-    ornamentTint: Color(0xFF9A7426),
   );
 
   static const dark = SakinaColors(
     versePanel: Color(0xFF16221D),
     verseText: Color(0xFFE2EEE7),
     nextPrayer: Color(0xFF86D5B9),
-    ornamentTint: Color(0xFFE3BE78),
   );
 
   @override
@@ -46,13 +40,11 @@ class SakinaColors extends ThemeExtension<SakinaColors> {
     Color? versePanel,
     Color? verseText,
     Color? nextPrayer,
-    Color? ornamentTint,
   }) {
     return SakinaColors(
       versePanel: versePanel ?? this.versePanel,
       verseText: verseText ?? this.verseText,
       nextPrayer: nextPrayer ?? this.nextPrayer,
-      ornamentTint: ornamentTint ?? this.ornamentTint,
     );
   }
 
@@ -63,7 +55,6 @@ class SakinaColors extends ThemeExtension<SakinaColors> {
       versePanel: Color.lerp(versePanel, other.versePanel, t)!,
       verseText: Color.lerp(verseText, other.verseText, t)!,
       nextPrayer: Color.lerp(nextPrayer, other.nextPrayer, t)!,
-      ornamentTint: Color.lerp(ornamentTint, other.ornamentTint, t)!,
     );
   }
 }

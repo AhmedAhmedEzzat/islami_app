@@ -27,14 +27,21 @@ class NamesLearnView extends StatelessWidget {
       child: Scaffold(
         appBar: AppBar(
           title: Text(l10n.namesLearnTitle),
-          bottom: TabBar(tabs: [Tab(text: l10n.namesCards), Tab(text: l10n.namesQuiz)]),
+          bottom: TabBar(
+            tabs: [
+              Tab(text: l10n.namesCards),
+              Tab(text: l10n.namesQuiz),
+            ],
+          ),
         ),
         body: FutureBuilder<List<AllahName>>(
           future: preloaded == null ? AllahName.load() : null,
           initialData: preloaded,
           builder: (context, snap) {
             final names = snap.data;
-            if (names == null) return const Center(child: CircularProgressIndicator());
+            if (names == null) {
+              return const Center(child: CircularProgressIndicator());
+            }
             final rng = random ?? Random();
             return TabBarView(
               children: [
@@ -53,14 +60,21 @@ class NamesLearnView extends StatelessWidget {
 /// only); others learn what each means.
 bool _byOrder(BuildContext context) => context.isArabic;
 
-String _number(BuildContext context, int n) => context.isArabic ? ArabicText.digits(n) : '$n';
+String _number(BuildContext context, int n) =>
+    context.isArabic ? ArabicText.digits(n) : '$n';
 
-Widget _arabicName(BuildContext context, String text, {double size = 40}) => Text(
-  text,
-  textDirection: TextDirection.rtl,
-  textAlign: TextAlign.center,
-  style: TextStyle(fontFamily: 'AmiriQuran', fontSize: size, height: 1.6, color: context.colors.primary),
-);
+Widget _arabicName(BuildContext context, String text, {double size = 40}) =>
+    Text(
+      text,
+      textDirection: TextDirection.rtl,
+      textAlign: TextAlign.center,
+      style: TextStyle(
+        fontFamily: 'AmiriQuran',
+        fontSize: size,
+        height: 1.6,
+        color: context.colors.primary,
+      ),
+    );
 
 class _Cards extends StatefulWidget {
   const _Cards({required this.names, required this.random});
@@ -73,7 +87,11 @@ class _Cards extends StatefulWidget {
 }
 
 class _CardsState extends State<_Cards> {
-  late List<int> _order = NamesLearning.cardOrder(widget.names.length, NamesLearning.learned(), widget.random);
+  late List<int> _order = NamesLearning.cardOrder(
+    widget.names.length,
+    NamesLearning.learned(),
+    widget.random,
+  );
   int _at = 0;
   bool _flipped = false;
 
@@ -99,11 +117,17 @@ class _CardsState extends State<_Cards> {
         return ListView(
           padding: const EdgeInsets.all(AppSpacing.lg),
           children: [
-            Text(l10n.namesLearned(learnt, widget.names.length), style: context.texts.titleSmall),
+            Text(
+              l10n.namesLearned(learnt, widget.names.length),
+              style: context.texts.titleSmall,
+            ),
             const SizedBox(height: AppSpacing.sm),
             ClipRRect(
               borderRadius: BorderRadius.circular(AppRadius.pill),
-              child: LinearProgressIndicator(value: learnt / widget.names.length, minHeight: 6),
+              child: LinearProgressIndicator(
+                value: learnt / widget.names.length,
+                minHeight: 6,
+              ),
             ),
             const SizedBox(height: AppSpacing.lg),
             Semantics(
@@ -113,10 +137,15 @@ class _CardsState extends State<_Cards> {
                 borderRadius: AppRadius.cardRadius,
                 onTap: () => setState(() => _flipped = !_flipped),
                 child: Card(
-                  color: _flipped ? scheme.primaryContainer : scheme.surfaceContainer,
+                  color: _flipped
+                      ? scheme.primaryContainer
+                      : scheme.surfaceContainer,
                   // At least this tall, and taller when a large font needs it.
                   child: ConstrainedBox(
-                    constraints: const BoxConstraints(minHeight: 260, minWidth: double.infinity),
+                    constraints: const BoxConstraints(
+                      minHeight: 260,
+                      minWidth: double.infinity,
+                    ),
                     child: Padding(
                       padding: const EdgeInsets.all(AppSpacing.lg),
                       child: AnimatedSwitcher(
@@ -127,22 +156,47 @@ class _CardsState extends State<_Cards> {
                           children: !_flipped
                               ? [
                                   if (byOrder) ...[
-                                    Text(l10n.namesWhichIs(_number(context, name.number)), style: context.texts.titleLarge, textAlign: TextAlign.center),
+                                    Text(
+                                      l10n.namesWhichIs(
+                                        _number(context, name.number),
+                                      ),
+                                      style: context.texts.titleLarge,
+                                      textAlign: TextAlign.center,
+                                    ),
                                   ] else
                                     _arabicName(context, name.arabic),
                                   const SizedBox(height: AppSpacing.md),
                                   Text(
                                     l10n.namesTapToFlip,
-                                    style: context.texts.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+                                    style: context.texts.bodySmall?.copyWith(
+                                      color: scheme.onSurfaceVariant,
+                                    ),
                                   ),
                                 ]
                               : [
-                                  Text(_number(context, name.number), style: context.texts.labelLarge?.copyWith(color: scheme.primary)),
-                                  _arabicName(context, name.arabic, size: byOrder ? 40 : 30),
-                                  Text(name.transliteration, style: context.texts.titleMedium, textAlign: TextAlign.center),
+                                  Text(
+                                    _number(context, name.number),
+                                    style: context.texts.labelLarge?.copyWith(
+                                      color: scheme.primary,
+                                    ),
+                                  ),
+                                  _arabicName(
+                                    context,
+                                    name.arabic,
+                                    size: byOrder ? 40 : 30,
+                                  ),
+                                  Text(
+                                    name.transliteration,
+                                    style: context.texts.titleMedium,
+                                    textAlign: TextAlign.center,
+                                  ),
                                   if (!byOrder) ...[
                                     const SizedBox(height: AppSpacing.sm),
-                                    Text(name.meaning, style: context.texts.bodyLarge, textAlign: TextAlign.center),
+                                    Text(
+                                      name.meaning,
+                                      style: context.texts.bodyLarge,
+                                      textAlign: TextAlign.center,
+                                    ),
                                   ],
                                 ],
                         ),
@@ -179,7 +233,11 @@ class _CardsState extends State<_Cards> {
                   onPressed: () async {
                     await NamesLearning.reset();
                     setState(() {
-                      _order = NamesLearning.cardOrder(widget.names.length, {}, widget.random);
+                      _order = NamesLearning.cardOrder(
+                        widget.names.length,
+                        {},
+                        widget.random,
+                      );
                       _at = 0;
                       _flipped = false;
                     });
@@ -221,7 +279,10 @@ class _QuizState extends State<_Quiz> {
       widget.names.length,
       kind,
       widget.random,
-      labels: [for (final n in widget.names) kind == NameQuizKind.next ? n.arabic : n.meaning],
+      labels: [
+        for (final n in widget.names)
+          kind == NameQuizKind.next ? n.arabic : n.meaning,
+      ],
     );
     _at = 0;
     _score = 0;
@@ -236,7 +297,9 @@ class _QuizState extends State<_Quiz> {
       if (choice == q.answer) _score++;
     });
     // Getting it right counts as knowing the name asked about.
-    if (choice == q.answer) NamesLearning.setLearned(widget.names[q.prompt].number, true);
+    if (choice == q.answer) {
+      NamesLearning.setLearned(widget.names[q.prompt].number, true);
+    }
   }
 
   @override
@@ -244,7 +307,9 @@ class _QuizState extends State<_Quiz> {
     final l10n = context.l10n;
     final scheme = context.colors;
     final questions = _questions;
-    final kind = questions == null ? (_byOrder(context) ? NameQuizKind.next : NameQuizKind.meaning) : _kind;
+    final kind = questions == null
+        ? (_byOrder(context) ? NameQuizKind.next : NameQuizKind.meaning)
+        : _kind;
 
     if (questions == null || _at >= questions.length) {
       return Center(
@@ -253,11 +318,19 @@ class _QuizState extends State<_Quiz> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(questions == null ? Icons.quiz_outlined : Icons.emoji_events_outlined, size: 56, color: scheme.primary),
+              Icon(
+                questions == null
+                    ? Icons.quiz_outlined
+                    : Icons.emoji_events_outlined,
+                size: 56,
+                color: scheme.primary,
+              ),
               const SizedBox(height: AppSpacing.md),
               Text(
                 questions == null
-                    ? (kind == NameQuizKind.next ? l10n.namesQuizIntroOrder : l10n.namesQuizIntroMeaning)
+                    ? (kind == NameQuizKind.next
+                          ? l10n.namesQuizIntroOrder
+                          : l10n.namesQuizIntroMeaning)
                     : l10n.namesQuizScore(_score, questions.length),
                 textAlign: TextAlign.center,
                 style: context.texts.titleMedium,
@@ -265,7 +338,9 @@ class _QuizState extends State<_Quiz> {
               const SizedBox(height: AppSpacing.lg),
               FilledButton(
                 onPressed: () => _start(kind),
-                child: Text(questions == null ? l10n.namesQuizStart : l10n.namesQuizAgain),
+                child: Text(
+                  questions == null ? l10n.namesQuizStart : l10n.namesQuizAgain,
+                ),
               ),
             ],
           ),
@@ -278,10 +353,15 @@ class _QuizState extends State<_Quiz> {
     return ListView(
       padding: const EdgeInsets.all(AppSpacing.lg),
       children: [
-        Text(l10n.namesQuizProgress(_at + 1, questions.length), style: context.texts.labelLarge),
+        Text(
+          l10n.namesQuizProgress(_at + 1, questions.length),
+          style: context.texts.labelLarge,
+        ),
         const SizedBox(height: AppSpacing.md),
         Text(
-          kind == NameQuizKind.next ? l10n.namesQuizWhatNext : l10n.namesQuizWhatMeans,
+          kind == NameQuizKind.next
+              ? l10n.namesQuizWhatNext
+              : l10n.namesQuizWhatMeans,
           style: context.texts.titleMedium,
         ),
         _arabicName(context, prompt.arabic),
@@ -290,7 +370,9 @@ class _QuizState extends State<_Quiz> {
           Padding(
             padding: const EdgeInsets.only(bottom: AppSpacing.sm),
             child: _Choice(
-              text: kind == NameQuizKind.next ? widget.names[c].arabic : widget.names[c].meaning,
+              text: kind == NameQuizKind.next
+                  ? widget.names[c].arabic
+                  : widget.names[c].meaning,
               arabic: kind == NameQuizKind.next,
               state: _picked == null
                   ? null
@@ -308,7 +390,11 @@ class _QuizState extends State<_Quiz> {
               _at++;
               _picked = null;
             }),
-            child: Text(_at + 1 == questions.length ? l10n.namesQuizFinish : l10n.namesQuizNext),
+            child: Text(
+              _at + 1 == questions.length
+                  ? l10n.namesQuizFinish
+                  : l10n.namesQuizNext,
+            ),
           ),
       ],
     );
@@ -318,7 +404,12 @@ class _QuizState extends State<_Quiz> {
 /// One answer; [state] is true for the right one and false for a wrong pick
 /// once answered.
 class _Choice extends StatelessWidget {
-  const _Choice({required this.text, required this.arabic, required this.state, required this.onTap});
+  const _Choice({
+    required this.text,
+    required this.arabic,
+    required this.state,
+    required this.onTap,
+  });
 
   final String text;
   final bool arabic;
@@ -329,7 +420,7 @@ class _Choice extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = context.colors;
     final color = switch (state) {
-      true => Colors.green.withValues(alpha: 0.25),
+      true => scheme.primaryContainer,
       false => scheme.errorContainer,
       null => scheme.surfaceContainer,
     };
@@ -340,15 +431,30 @@ class _Choice extends StatelessWidget {
         borderRadius: AppRadius.cardRadius,
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.md),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.lg,
+            vertical: AppSpacing.md,
+          ),
           child: Row(
             children: [
               Expanded(
                 child: arabic
-                    ? Text(text, textDirection: TextDirection.rtl, style: const TextStyle(fontFamily: 'AmiriQuran', fontSize: 22, height: 1.6))
+                    ? Text(
+                        text,
+                        textDirection: TextDirection.rtl,
+                        style: const TextStyle(
+                          fontFamily: 'AmiriQuran',
+                          fontSize: 22,
+                          height: 1.6,
+                        ),
+                      )
                     : Text(text, style: context.texts.bodyLarge),
               ),
-              if (state != null) Icon(state! ? Icons.check_circle : Icons.cancel, color: state! ? Colors.green : scheme.error),
+              if (state != null)
+                Icon(
+                  state! ? Icons.check_circle : Icons.cancel,
+                  color: state! ? scheme.primary : scheme.error,
+                ),
             ],
           ),
         ),

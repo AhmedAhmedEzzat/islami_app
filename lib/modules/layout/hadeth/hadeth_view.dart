@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/constants/assets.dart';
 import '../../../core/services/hadeth_favourites.dart';
 import '../../../core/services/hadeth_service.dart';
 import '../../../core/theme/app_colors.dart';
@@ -56,21 +55,24 @@ class _HadethViewState extends State<HadethView> {
 
   @override
   Widget build(BuildContext context) {
-    return AppBackground(
-      ornament: Assets.hadethBackground,
-      title: context.l10n.hadethTitle,
-      child: _buildBody(),
-    );
+    return AppBackground(title: context.l10n.hadethTitle, child: _buildBody());
   }
 
   Widget _buildBody() {
     final l10n = context.l10n;
     if (_isLoading) return const Center(child: CircularProgressIndicator());
     if (_failed) {
-      return AppStateMessage(icon: Icons.cloud_off, message: l10n.hadethLoadError, onRetry: _load);
+      return AppStateMessage(
+        icon: Icons.cloud_off,
+        message: l10n.hadethLoadError,
+        onRetry: _load,
+      );
     }
     if (_hadeth.isEmpty) {
-      return AppStateMessage(icon: Icons.format_quote_outlined, message: l10n.noHadeth);
+      return AppStateMessage(
+        icon: Icons.format_quote_outlined,
+        message: l10n.noHadeth,
+      );
     }
 
     return ValueListenableBuilder<Set<int>>(
@@ -86,7 +88,12 @@ class _HadethViewState extends State<HadethView> {
         return Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.sm),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                0,
+                AppSpacing.lg,
+                AppSpacing.sm,
+              ),
               child: SearchBar(
                 hintText: l10n.searchHadethHint,
                 leading: const Icon(Icons.search),
@@ -108,15 +115,23 @@ class _HadethViewState extends State<HadethView> {
             Expanded(
               child: shown.isEmpty
                   ? AppStateMessage(
-                      icon: _onlyFavourites ? Icons.favorite_border : Icons.search_off,
+                      icon: _onlyFavourites
+                          ? Icons.favorite_border
+                          : Icons.search_off,
                       message: _onlyFavourites && q.isEmpty
                           ? l10n.noFavourites
                           : l10n.noHadethMatches,
                     )
                   : ListView.separated(
-                      padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.sm, AppSpacing.lg, AppSpacing.xl),
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpacing.lg,
+                        AppSpacing.sm,
+                        AppSpacing.lg,
+                        AppSpacing.xl,
+                      ),
                       itemCount: shown.length,
-                      separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.sm),
+                      separatorBuilder: (_, _) =>
+                          const SizedBox(height: AppSpacing.sm),
                       itemBuilder: (context, i) {
                         final tile = _HadethTile(
                           hadeth: shown[i],
@@ -124,14 +139,13 @@ class _HadethViewState extends State<HadethView> {
                         );
                         // A header wherever the book changes, so Ibn Rajab's
                         // additions never read as part of An-Nawawi's Forty.
-                        final startsSection = i == 0 || shown[i - 1].collection != shown[i].collection;
+                        final startsSection =
+                            i == 0 ||
+                            shown[i - 1].collection != shown[i].collection;
                         if (!startsSection) return tile;
                         return Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            _SectionHeader(shown[i].collection),
-                            tile,
-                          ],
+                          children: [_SectionHeader(shown[i].collection), tile],
                         );
                       },
                     ),
@@ -159,7 +173,9 @@ class _SectionHeader extends StatelessWidget {
           HadethCollection.ibnRajab => l10n.ibnRajabSection,
           HadethCollection.qudsi => l10n.qudsiSection,
         },
-        style: context.texts.titleSmall?.copyWith(color: context.colors.primary),
+        style: context.texts.titleSmall?.copyWith(
+          color: context.colors.primary,
+        ),
       ),
     );
   }
@@ -180,7 +196,9 @@ class _HadethTile extends StatelessWidget {
         borderRadius: AppRadius.cardRadius,
         onTap: () => Navigator.push(
           context,
-          MaterialPageRoute<void>(builder: (_) => HadethDetailsView(hadeth: hadeth)),
+          MaterialPageRoute<void>(
+            builder: (_) => HadethDetailsView(hadeth: hadeth),
+          ),
         ),
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.lg),
@@ -192,7 +210,9 @@ class _HadethTile extends StatelessWidget {
                 backgroundColor: scheme.secondaryContainer,
                 child: Text(
                   '${hadeth.numberInBook}',
-                  style: context.texts.labelMedium?.copyWith(color: scheme.onSecondaryContainer),
+                  style: context.texts.labelMedium?.copyWith(
+                    color: scheme.onSecondaryContainer,
+                  ),
                 ),
               ),
               const SizedBox(width: AppSpacing.md),
@@ -203,7 +223,9 @@ class _HadethTile extends StatelessWidget {
                     Text(
                       hadeth.title,
                       textDirection: TextDirection.rtl,
-                      style: context.texts.titleMedium?.copyWith(color: scheme.primary),
+                      style: context.texts.titleMedium?.copyWith(
+                        color: scheme.primary,
+                      ),
                     ),
                     const SizedBox(height: AppSpacing.xs),
                     Text(
@@ -217,7 +239,9 @@ class _HadethTile extends StatelessWidget {
                 ),
               ),
               IconButton(
-                tooltip: isFavourite ? context.l10n.removeFavourite : context.l10n.addFavourite,
+                tooltip: isFavourite
+                    ? context.l10n.removeFavourite
+                    : context.l10n.addFavourite,
                 icon: Icon(
                   isFavourite ? Icons.favorite : Icons.favorite_border,
                   color: isFavourite ? scheme.error : scheme.outline,

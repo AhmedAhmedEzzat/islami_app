@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../core/constants/assets.dart';
 import '../../../core/constants/constants.dart';
 import '../../../core/services/quran_meta.dart';
 import '../../../core/services/reading_stats.dart';
@@ -22,7 +21,12 @@ import 'widgets/recentily_sura_widget.dart';
 import 'widgets/sura_list_widget.dart';
 
 /// Opens [sura] in the Quran tab's own navigator, optionally at [ayah].
-Future<void> openSura(BuildContext context, SuraDataModel sura, {int? ayah, int? page}) {
+Future<void> openSura(
+  BuildContext context,
+  SuraDataModel sura, {
+  int? ayah,
+  int? page,
+}) {
   RecentSuras.remember(sura);
   return Navigator.pushNamed(
     context,
@@ -54,7 +58,6 @@ class _QuranViewState extends State<QuranView> {
     final l10n = context.l10n;
 
     return AppBackground(
-      ornament: Assets.quranBackground,
       title: l10n.quranTitle,
       actions: [
         IconButton(
@@ -80,9 +83,10 @@ class _QuranViewState extends State<QuranView> {
           icon: const Icon(Icons.settings_outlined),
           // Root navigator: Settings is reachable from several tabs, so
           // nesting it would leave a copy in several back stacks.
-          onPressed: () => Navigator.of(context, rootNavigator: true).push(
-            MaterialPageRoute<void>(builder: (_) => const SettingsView()),
-          ),
+          onPressed: () => Navigator.of(
+            context,
+            rootNavigator: true,
+          ).push(MaterialPageRoute<void>(builder: (_) => const SettingsView())),
         ),
       ],
       child: DefaultTabController(
@@ -181,7 +185,9 @@ class _JuzTab extends StatelessWidget {
             child: Text('${j + 1}'),
           ),
           title: Text(l10n.juzLabel(j + 1)),
-          subtitle: Text(l10n.startsAt(suraName(context, start.sura), start.ayah)),
+          subtitle: Text(
+            l10n.startsAt(suraName(context, start.sura), start.ayah),
+          ),
           trailing: IconButton(
             tooltip: l10n.openSura,
             icon: const Icon(Icons.menu_book_outlined),
@@ -197,7 +203,10 @@ class _JuzTab extends StatelessWidget {
                 ),
                 title: Text(_quarterLabel(context, j * 8 + q)),
                 subtitle: Text(
-                  l10n.startsAt(suraName(context, quarters[q].sura), quarters[q].ayah),
+                  l10n.startsAt(
+                    suraName(context, quarters[q].sura),
+                    quarters[q].ayah,
+                  ),
                 ),
                 onTap: () => onOpen(
                   suraByNumber(quarters[q].sura),
@@ -242,13 +251,26 @@ class _BookmarksTabState extends State<_BookmarksTab> {
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.md, AppSpacing.lg, AppSpacing.sm),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.lg,
+            AppSpacing.md,
+            AppSpacing.lg,
+            AppSpacing.sm,
+          ),
           child: SizedBox(
             width: double.infinity,
             child: SegmentedButton<bool>(
               segments: [
-                ButtonSegment(value: false, icon: const Icon(Icons.bookmark_border), label: Text(l10n.savedBookmarks)),
-                ButtonSegment(value: true, icon: const Icon(Icons.edit_note), label: Text(l10n.savedNotes)),
+                ButtonSegment(
+                  value: false,
+                  icon: const Icon(Icons.bookmark_border),
+                  label: Text(l10n.savedBookmarks),
+                ),
+                ButtonSegment(
+                  value: true,
+                  icon: const Icon(Icons.edit_note),
+                  label: Text(l10n.savedNotes),
+                ),
               ],
               selected: {_notes},
               showSelectedIcon: false,
@@ -256,26 +278,34 @@ class _BookmarksTabState extends State<_BookmarksTab> {
             ),
           ),
         ),
-        Expanded(child: _notes ? _NotesList(onOpen: widget.onOpen) : _BookmarksList(onOpen: widget.onOpen)),
+        Expanded(
+          child: _notes
+              ? _NotesList(onOpen: widget.onOpen)
+              : _BookmarksList(onOpen: widget.onOpen),
+        ),
       ],
     );
   }
 }
 
 /// A row that can be swiped away to delete.
-Widget _dismissible(BuildContext context, {required Key key, required VoidCallback onDelete, required Widget child}) =>
-    Dismissible(
-      key: key,
-      direction: DismissDirection.endToStart,
-      background: Container(
-        color: context.colors.errorContainer,
-        alignment: AlignmentDirectional.centerEnd,
-        padding: const EdgeInsetsDirectional.only(end: AppSpacing.xl),
-        child: Icon(Icons.delete_outline, color: context.colors.onErrorContainer),
-      ),
-      onDismissed: (_) => onDelete(),
-      child: child,
-    );
+Widget _dismissible(
+  BuildContext context, {
+  required Key key,
+  required VoidCallback onDelete,
+  required Widget child,
+}) => Dismissible(
+  key: key,
+  direction: DismissDirection.endToStart,
+  background: Container(
+    color: context.colors.errorContainer,
+    alignment: AlignmentDirectional.centerEnd,
+    padding: const EdgeInsetsDirectional.only(end: AppSpacing.xl),
+    child: Icon(Icons.delete_outline, color: context.colors.onErrorContainer),
+  ),
+  onDismissed: (_) => onDelete(),
+  child: child,
+);
 
 class _BookmarksList extends StatelessWidget {
   const _BookmarksList({required this.onOpen});
@@ -305,12 +335,16 @@ class _BookmarksList extends StatelessWidget {
               child: ListTile(
                 leading: Icon(Icons.bookmark, color: context.colors.primary),
                 title: Text(
-                  context.l10n.verseRef(suraName(context, b.verse.sura), b.verse.ayah),
+                  context.l10n.verseRef(
+                    suraName(context, b.verse.sura),
+                    b.verse.ayah,
+                  ),
                 ),
                 subtitle: Text(
                   MaterialLocalizations.of(context).formatMediumDate(b.savedAt),
                 ),
-                onTap: () => onOpen(suraByNumber(b.verse.sura), ayah: b.verse.ayah),
+                onTap: () =>
+                    onOpen(suraByNumber(b.verse.sura), ayah: b.verse.ayah),
               ),
             );
           },
@@ -350,15 +384,29 @@ class _NotesList extends StatelessWidget {
                 leading: CircleAvatar(
                   radius: 14,
                   backgroundColor: n.color?.color ?? scheme.secondaryContainer,
-                  child: n.text.isEmpty ? null : Icon(Icons.notes, size: 16, color: n.color == null ? scheme.onSecondaryContainer : Colors.black87),
+                  child: n.text.isEmpty
+                      ? null
+                      : Icon(
+                          Icons.notes,
+                          size: 16,
+                          color: n.color == null
+                              ? scheme.onSecondaryContainer
+                              : Colors.black87,
+                        ),
                 ),
-                title: Text(context.l10n.verseRef(suraName(context, n.verse.sura), n.verse.ayah)),
+                title: Text(
+                  context.l10n.verseRef(
+                    suraName(context, n.verse.sura),
+                    n.verse.ayah,
+                  ),
+                ),
                 subtitle: Text(
                   n.text.isEmpty ? context.l10n.highlighted : n.text,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
-                onTap: () => onOpen(suraByNumber(n.verse.sura), ayah: n.verse.ayah),
+                onTap: () =>
+                    onOpen(suraByNumber(n.verse.sura), ayah: n.verse.ayah),
               ),
             );
           },
@@ -388,23 +436,46 @@ class _ReadingStatsStrip extends StatelessWidget {
             children: [
               Icon(icon, size: 20, color: scheme.primary),
               const SizedBox(height: 2),
-              Text(value, style: context.texts.titleMedium?.copyWith(color: scheme.onSurface)),
-              Text(label, style: context.texts.labelSmall?.copyWith(color: scheme.onSurfaceVariant)),
+              Text(
+                value,
+                style: context.texts.titleMedium?.copyWith(
+                  color: scheme.onSurface,
+                ),
+              ),
+              Text(
+                label,
+                style: context.texts.labelSmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
             ],
           ),
         );
         return Padding(
-          padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.md, AppSpacing.lg, 0),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.lg,
+            AppSpacing.md,
+            AppSpacing.lg,
+            0,
+          ),
           child: Card(
             color: scheme.surfaceContainer,
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
               child: Row(
                 children: [
-                  stat(Icons.today_outlined, '${ReadingStats.pagesOn(now)}', l10n.readingToday),
+                  stat(
+                    Icons.today_outlined,
+                    '${ReadingStats.pagesOn(now)}',
+                    l10n.readingToday,
+                  ),
                   stat(Icons.date_range_outlined, '$week', l10n.readingWeek),
                   // Days of the week rather than a run, so a missed day is not a loss.
-                  stat(Icons.event_available_outlined, '${ReadingStats.daysThisWeek(now)}', l10n.readingDaysWeek),
+                  stat(
+                    Icons.event_available_outlined,
+                    '${ReadingStats.daysThisWeek(now)}',
+                    l10n.readingDaysWeek,
+                  ),
                 ],
               ),
             ),

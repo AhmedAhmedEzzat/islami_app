@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/services/hadeth_favourites.dart';
 import '../../../models/hadeth_data_model.dart';
@@ -25,7 +26,9 @@ class HadethDetailsView extends StatelessWidget {
             builder: (context, favourites, _) {
               final fav = favourites.contains(hadeth.number);
               return IconButton(
-                tooltip: fav ? context.l10n.removeFavourite : context.l10n.addFavourite,
+                tooltip: fav
+                    ? context.l10n.removeFavourite
+                    : context.l10n.addFavourite,
                 icon: Icon(fav ? Icons.favorite : Icons.favorite_border),
                 onPressed: () => HadethFavourites.toggle(hadeth.number),
               );
@@ -37,9 +40,8 @@ class HadethDetailsView extends StatelessWidget {
             onPressed: () async {
               await Clipboard.setData(ClipboardData(text: hadeth.fullText));
               if (!context.mounted) return;
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text(context.l10n.copied)),
-              );
+              ScaffoldMessenger.of(context)
+                  .showSnackBar(SnackBar(content: Text(context.l10n.copied)));
             },
           ),
           IconButton(
@@ -49,22 +51,20 @@ class HadethDetailsView extends StatelessWidget {
               context,
               heading: hadeth.title,
               text: hadeth.content.join('\n'),
-              citation: '${switch (hadeth.collection) {
-                HadethCollection.nawawi => context.l10n.nawawiSection,
-                HadethCollection.ibnRajab => context.l10n.ibnRajabSection,
-                HadethCollection.qudsi => context.l10n.qudsiSection,
-              }} · ${hadeth.numberInBook}',
+              citation:
+                  '${switch (hadeth.collection) {
+                    HadethCollection.nawawi => context.l10n.nawawiSection,
+                    HadethCollection.ibnRajab => context.l10n.ibnRajabSection,
+                    HadethCollection.qudsi => context.l10n.qudsiSection,
+                  }} · ${hadeth.numberInBook}',
               fileName: 'sakina_hadith',
             ),
           ),
           IconButton(
             tooltip: context.l10n.shareHadeth,
             icon: const Icon(Icons.share_outlined),
-            onPressed: () => SharePlus.instance.share(
-              ShareParams(
-                text: hadeth.fullText,
-              ),
-            ),
+            onPressed: () =>
+                SharePlus.instance.share(ShareParams(text: hadeth.fullText)),
           ),
         ],
       ),
@@ -87,23 +87,25 @@ class HadethDetailsView extends StatelessWidget {
                 paragraph,
                 textAlign: TextAlign.justify,
                 textDirection: TextDirection.rtl,
-                style: context.texts.bodyLarge?.copyWith(
-                  color: context.colors.onSurface,
-                  height: 1.9,
-                ),
+                style: AppTheme.reading(context),
               ),
             ),
           if (hadeth.english case final english?) ...[
             const Divider(height: AppSpacing.xl),
             Text(
               context.l10n.translationTitle,
-              style: context.texts.titleSmall?.copyWith(color: context.colors.primary),
+              style: context.texts.titleSmall?.copyWith(
+                color: context.colors.primary,
+              ),
             ),
             const SizedBox(height: AppSpacing.sm),
             Text(
               english,
               textDirection: TextDirection.ltr,
-              style: context.texts.bodyLarge?.copyWith(color: context.colors.onSurface, height: 1.6),
+              style: context.texts.bodyLarge?.copyWith(
+                color: context.colors.onSurface,
+                height: 1.6,
+              ),
             ),
           ],
           const SizedBox(height: AppSpacing.lg),
@@ -113,7 +115,9 @@ class HadethDetailsView extends StatelessWidget {
               HadethCollection.ibnRajab => context.l10n.hadethSourceIbnRajab,
               HadethCollection.qudsi => context.l10n.hadethSourceQudsi,
             },
-            style: context.texts.bodySmall?.copyWith(color: context.colors.outline),
+            style: context.texts.bodySmall?.copyWith(
+              color: context.colors.outline,
+            ),
           ),
           const SizedBox(height: AppSpacing.xxl),
         ],

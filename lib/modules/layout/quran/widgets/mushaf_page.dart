@@ -165,8 +165,7 @@ class _MushafPageState extends State<MushafPage> {
     return _recognizers.putIfAbsent(
       verse,
       () =>
-          TapGestureRecognizer()
-            ..onTap = () => widget.onVerseTap?.call(verse),
+          TapGestureRecognizer()..onTap = () => widget.onVerseTap?.call(verse),
     );
   }
 
@@ -284,9 +283,8 @@ class _MushafPageState extends State<MushafPage> {
         ? AppSpacing.lg +
               MushafPaginator.lineHeight(
                 MushafPage.basmala,
-                _bodyStyle(
-                  context,
-                ).copyWith(fontWeight: FontWeight.w700, height: 1.8),
+                _bodyStyle(context)
+                    .copyWith(fontWeight: FontWeight.w700, height: 1.8),
                 width,
                 scaler,
                 direction: TextDirection.rtl,
@@ -701,7 +699,7 @@ class _VerseRosette extends StatelessWidget {
         label,
         textDirection: TextDirection.rtl,
         style: TextStyle(
-          fontFamily: 'Janna',
+          fontFamily: 'Plex',
           fontSize: size * 0.42,
           fontWeight: FontWeight.w700,
           color: filled ? scheme.onPrimary : scheme.primary,

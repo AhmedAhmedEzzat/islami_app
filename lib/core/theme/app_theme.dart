@@ -13,11 +13,16 @@ import 'app_tokens.dart';
 /// `test/theme_contrast_test.dart` checks each text/background pair against
 /// WCAG AA, so a change here that hurts legibility fails CI.
 ///
-/// `fontFamily` is set once here rather than repeated on every `TextStyle`.
+/// Type: IBM Plex Sans Arabic for the interface, set once here rather than on
+/// every `TextStyle`, with one type scale ([_textTheme]); Amiri for adhkar,
+/// duas and ahadeth ([reading]); Amiri Quran for the Quran.
 abstract final class AppTheme {
   static const Color seed = Color(0xFF1F6B57);
 
-  static const String _fontFamily = 'Janna';
+  static const String _fontFamily = 'Plex';
+
+  /// Naskh for adhkar, duas and ahadeth.
+  static const String readingFamily = 'Amiri';
 
   static ThemeData get light => _build(Brightness.light, SakinaColors.light);
   static ThemeData get dark => _build(Brightness.dark, SakinaColors.dark);
@@ -35,16 +40,16 @@ abstract final class AppTheme {
       extensions: [extras],
       scaffoldBackgroundColor: scheme.surface,
       textTheme: _textTheme(base.textTheme),
+      // One header style: every page title sits at the start, in the same
+      // weight, on the page colour, as the tab headers do.
       appBarTheme: AppBarTheme(
-        centerTitle: true,
+        centerTitle: false,
         backgroundColor: scheme.surface,
         foregroundColor: scheme.onSurface,
         elevation: 0,
         scrolledUnderElevation: 2,
-        titleTextStyle: base.textTheme.titleLarge?.copyWith(
-          fontWeight: FontWeight.w700,
-          color: scheme.onSurface,
-        ),
+        titleTextStyle: _textTheme(base.textTheme).titleLarge
+            ?.copyWith(color: scheme.onSurface),
       ),
       navigationBarTheme: NavigationBarThemeData(
         height: 68,
@@ -63,9 +68,7 @@ abstract final class AppTheme {
         color: scheme.surfaceContainerLow,
         elevation: 0,
         margin: EdgeInsets.zero,
-        shape: const RoundedRectangleBorder(
-          borderRadius: AppRadius.cardRadius,
-        ),
+        shape: const RoundedRectangleBorder(borderRadius: AppRadius.cardRadius),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
@@ -99,9 +102,7 @@ abstract final class AppTheme {
         behavior: SnackBarBehavior.floating,
         backgroundColor: scheme.inverseSurface,
         contentTextStyle: TextStyle(color: scheme.onInverseSurface),
-        shape: const RoundedRectangleBorder(
-          borderRadius: AppRadius.cardRadius,
-        ),
+        shape: const RoundedRectangleBorder(borderRadius: AppRadius.cardRadius),
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(color: scheme.primary),
     );
@@ -168,22 +169,41 @@ abstract final class AppTheme {
           );
   }
 
-  /// Arabic needs generous line height or the diacritics clip against the
-  /// line above.
+  /// One type scale for the whole app. Arabic needs generous line height or
+  /// the vowel marks clip against the line above, so body text runs at 1.6.
   static TextTheme _textTheme(TextTheme base) {
+    TextStyle? size(TextStyle? s, double px, FontWeight w, [double h = 1.35]) =>
+        s?.copyWith(fontSize: px, fontWeight: w, height: h, letterSpacing: 0);
     return base.copyWith(
-      headlineSmall: base.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
-      titleLarge: base.titleLarge?.copyWith(fontWeight: FontWeight.w700),
-      titleMedium: base.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-      bodyLarge: base.bodyLarge?.copyWith(height: 1.5),
-      bodyMedium: base.bodyMedium?.copyWith(height: 1.5),
+      displaySmall: size(base.displaySmall, 34, FontWeight.w700, 1.2),
+      headlineMedium: size(base.headlineMedium, 26, FontWeight.w700, 1.25),
+      headlineSmall: size(base.headlineSmall, 22, FontWeight.w700, 1.3),
+      titleLarge: size(base.titleLarge, 19, FontWeight.w700),
+      titleMedium: size(base.titleMedium, 16, FontWeight.w700),
+      titleSmall: size(base.titleSmall, 14, FontWeight.w500),
+      bodyLarge: size(base.bodyLarge, 16, FontWeight.w400, 1.6),
+      bodyMedium: size(base.bodyMedium, 14, FontWeight.w400, 1.6),
+      bodySmall: size(base.bodySmall, 12.5, FontWeight.w400, 1.5),
+      labelLarge: size(base.labelLarge, 14, FontWeight.w500),
+      labelMedium: size(base.labelMedium, 12, FontWeight.w500),
+      labelSmall: size(base.labelSmall, 11, FontWeight.w500),
+    );
+  }
+
+  /// Adhkar, duas and ahadeth: Amiri, large and airy.
+  static TextStyle reading(BuildContext context, {double size = 19}) {
+    return TextStyle(
+      fontFamily: readingFamily,
+      fontSize: size,
+      height: 1.9,
+      color: Theme.of(context).colorScheme.onSurface,
     );
   }
 
   /// The Quran verse style, sized by the user's font-scale setting.
   static TextStyle quranVerse(BuildContext context, double scale) {
     return TextStyle(
-      fontFamily: _fontFamily,
+      fontFamily: 'AmiriQuran',
       fontSize: 18 * scale,
       height: 1.9,
       fontWeight: FontWeight.w500,

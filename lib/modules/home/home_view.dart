@@ -6,7 +6,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 // intl also exports TextDirection, which shadows the Flutter one.
 import 'package:intl/intl.dart' hide TextDirection;
 
-import '../../core/constants/assets.dart';
 import '../../core/constants/constants.dart';
 import '../../core/constants/daily_verses.dart';
 import '../../core/constants/prefs_keys.dart';
@@ -47,6 +46,7 @@ import '../more/duas_view.dart';
 import '../settings/prayer_notifications_prompt.dart';
 import '../settings/settings_view.dart';
 import 'khatma_card.dart';
+import '../../core/utils/app_format.dart';
 
 /// The first tab: today at a glance and one tap to everything daily.
 class HomeView extends StatefulWidget {
@@ -61,7 +61,8 @@ class _HomeViewState extends State<HomeView> {
   DateTime _now = DateTime.now();
   Timer? _ticker;
   late Future<HadethDataModel?> _hadeth = _hadethOfTheDay();
-  bool _remindersDismissed = LocalStorageServices.getBool(PrefsKeys.remindersCardDismissed) ?? false;
+  bool _remindersDismissed =
+      LocalStorageServices.getBool(PrefsKeys.remindersCardDismissed) ?? false;
 
   /// When Home was first built, and how long after that its cards ease in.
   final DateTime _openedAt = DateTime.now();
@@ -172,7 +173,6 @@ class _HomeViewState extends State<HomeView> {
     final l10n = context.l10n;
 
     return AppBackground(
-      ornament: Assets.quranBackground,
       title: l10n.assalamu,
       actions: [
         IconButton(
@@ -197,13 +197,16 @@ class _HomeViewState extends State<HomeView> {
 
           // On a tablet the cards keep a readable width instead of
           // stretching edge to edge.
-          final side = ((MediaQuery.sizeOf(context).width - 720) / 2)
-              .clamp(AppSpacing.lg, double.infinity);
+          final side = ((MediaQuery.sizeOf(context).width - 720) / 2).clamp(
+            AppSpacing.lg,
+            double.infinity,
+          );
           // Each card arrives a moment after the one above it, once: when
           // Home first opens, not again as a card scrolls back into view.
           var order = 0;
           final entering = DateTime.now().difference(_openedAt) < _entrance;
-          Widget enter(Widget child) => FadeSlideIn(index: order++, animate: entering, child: child);
+          Widget enter(Widget child) =>
+              FadeSlideIn(index: order++, animate: entering, child: child);
 
           return ListView(
             padding: EdgeInsets.fromLTRB(side, 0, side, AppSpacing.xl),
@@ -231,7 +234,13 @@ class _HomeViewState extends State<HomeView> {
                   alignment: Alignment.topCenter,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: _notice(context, settings, result, ramadanDay, offset),
+                    children: _notice(
+                      context,
+                      settings,
+                      result,
+                      ramadanDay,
+                      offset,
+                    ),
                   ),
                 ),
               ),
@@ -252,7 +261,9 @@ class _HomeViewState extends State<HomeView> {
                           ? l10n.morningAzkarNow
                           : l10n.eveningAzkarNow,
                       () => _push(
-                        const AzkarView(chapterId: FeaturedAzkar.morningEvening),
+                        const AzkarView(
+                          chapterId: FeaturedAzkar.morningEvening,
+                        ),
                       ),
                     ),
                     _Tile(
@@ -269,7 +280,14 @@ class _HomeViewState extends State<HomeView> {
                 ),
               ),
               const SizedBox(height: AppSpacing.md),
-              enter(_QuranCard(now: _now, hijriOffset: offset, onOpenSura: _openSura, onOpenPage: _openPage)),
+              enter(
+                _QuranCard(
+                  now: _now,
+                  hijriOffset: offset,
+                  onOpenSura: _openSura,
+                  onOpenPage: _openPage,
+                ),
+              ),
               const SizedBox(height: AppSpacing.lg),
               enter(
                 _DailyInspiration(
@@ -304,22 +322,27 @@ class _HomeViewState extends State<HomeView> {
     if (ramadanDay != null) {
       return [
         const SizedBox(height: AppSpacing.md),
-        _RamadanCard(day: ramadanDay, result: result, now: _now, hijriOffset: offset),
+        _RamadanCard(
+          day: ramadanDay,
+          result: result,
+          now: _now,
+          hijriOffset: offset,
+        ),
       ];
     }
     final eid = IslamicCalendar.eidOn(_now, offset: offset);
     if (eid != null) {
-      return [
-        const SizedBox(height: AppSpacing.md),
-        _EidCard(eid: eid),
-      ];
+      return [const SizedBox(height: AppSpacing.md), _EidCard(eid: eid)];
     }
     if (!settings.prayerNotifications && !_remindersDismissed) {
       return [
         _RemindersCard(
           onDismiss: () {
             setState(() => _remindersDismissed = true);
-            LocalStorageServices.setBool(PrefsKeys.remindersCardDismissed, true);
+            LocalStorageServices.setBool(
+              PrefsKeys.remindersCardDismissed,
+              true,
+            );
           },
         ),
       ];
@@ -364,7 +387,6 @@ class _HomeViewState extends State<HomeView> {
       ),
     ];
   }
-
 }
 
 /// Morning until noon, afternoon until five, evening after that.
@@ -391,18 +413,28 @@ class _RemindersCard extends StatelessWidget {
       child: Card(
         color: scheme.primaryContainer,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.lg, AppSpacing.lg, AppSpacing.sm),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.lg,
+            AppSpacing.lg,
+            AppSpacing.lg,
+            AppSpacing.sm,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Row(
                 children: [
-                  Icon(Icons.notifications_active_outlined, color: scheme.onPrimaryContainer),
+                  Icon(
+                    Icons.notifications_active_outlined,
+                    color: scheme.onPrimaryContainer,
+                  ),
                   const SizedBox(width: AppSpacing.sm),
                   Expanded(
                     child: Text(
                       l10n.remindersCardTitle,
-                      style: context.texts.titleMedium?.copyWith(color: scheme.onPrimaryContainer),
+                      style: context.texts.titleMedium?.copyWith(
+                        color: scheme.onPrimaryContainer,
+                      ),
                     ),
                   ),
                 ],
@@ -410,14 +442,19 @@ class _RemindersCard extends StatelessWidget {
               const SizedBox(height: AppSpacing.sm),
               Text(
                 l10n.remindersCardBody,
-                style: context.texts.bodyMedium?.copyWith(color: scheme.onPrimaryContainer),
+                style: context.texts.bodyMedium?.copyWith(
+                  color: scheme.onPrimaryContainer,
+                ),
               ),
               const SizedBox(height: AppSpacing.sm),
               OverflowBar(
                 alignment: MainAxisAlignment.end,
                 spacing: AppSpacing.sm,
                 children: [
-                  TextButton(onPressed: onDismiss, child: Text(l10n.remindersCardLater)),
+                  TextButton(
+                    onPressed: onDismiss,
+                    child: Text(l10n.remindersCardLater),
+                  ),
                   FilledButton(
                     onPressed: () => turnOnPrayerNotifications(context),
                     child: Text(l10n.remindersCardAction),
@@ -442,7 +479,6 @@ class _DateHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final scheme = context.colors;
-    final locale = Localizations.localeOf(context).toLanguageTag();
     final hijri = IslamicCalendar.of(now, offset: hijriOffset);
     final hijriText = context.isArabic
         ? '${ArabicText.digits(hijri.hDay)} ${hijri.longMonthName} ${ArabicText.digits(hijri.hYear)}'
@@ -467,7 +503,7 @@ class _DateHeader extends StatelessWidget {
             ),
           ),
           Text(
-            DateFormat.yMMMMEEEEd(locale).format(now),
+            AppFormat.longDate(context, now),
             style: context.texts.bodyMedium?.copyWith(
               color: scheme.onSurfaceVariant,
             ),
@@ -488,7 +524,6 @@ class _TodayPrayers extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = context.colors;
-    final locale = Localizations.localeOf(context).toLanguageTag();
     final next = result.next;
 
     return Card(
@@ -530,7 +565,7 @@ class _TodayPrayers extends StatelessWidget {
                         const SizedBox(height: AppSpacing.xs),
                         FittedBox(
                           child: Text(
-                            DateFormat.jm(locale).format(p.time),
+                            AppFormat.time(context, p.time),
                             style: context.texts.bodySmall?.copyWith(
                               color: color,
                               fontWeight: isNext ? FontWeight.w700 : null,
@@ -568,7 +603,6 @@ class _RamadanCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final scheme = context.colors;
-    final locale = Localizations.localeOf(context).toLanguageTag();
     final fajr = result.entry(PrayerName.fajr).time;
     final iftar = result.entry(PrayerName.maghrib).time;
     final imsak = fajr.subtract(const Duration(minutes: 10));
@@ -584,7 +618,7 @@ class _RamadanCard extends StatelessWidget {
             ),
           ),
           Text(
-            DateFormat.jm(locale).format(t),
+            AppFormat.time(context, t),
             style: context.texts.titleLarge?.copyWith(
               color: scheme.onSecondaryContainer,
             ),
@@ -612,7 +646,12 @@ class _RamadanCard extends StatelessWidget {
               LiveClock(
                 now: now,
                 builder: (context, now) => Text(
-                  l10n.iftarIn(formatCountdown(iftar.difference(now))),
+                  l10n.iftarIn(
+                    AppFormat.digits(
+                      context,
+                      formatCountdown(iftar.difference(now)),
+                    ),
+                  ),
                   style: context.texts.bodyMedium?.copyWith(
                     color: scheme.onSecondaryContainer,
                   ),
@@ -624,13 +663,19 @@ class _RamadanCard extends StatelessWidget {
                 context,
                 heading: 'رمضان كريم',
                 text: 'تقبّل الله منا ومنكم الصيام والقيام',
-                translation: context.isArabic ? null : l10n.greetingRamadanTranslation,
-                citation: l10n.greetingRamadanCitation(IslamicCalendar.of(now, offset: hijriOffset).hYear),
+                translation: context.isArabic
+                    ? null
+                    : l10n.greetingRamadanTranslation,
+                citation: l10n.greetingRamadanCitation(
+                  IslamicCalendar.of(now, offset: hijriOffset).hYear,
+                ),
                 fileName: 'sakina_ramadan',
               ),
               icon: const Icon(Icons.share_outlined),
               label: Text(l10n.shareGreeting),
-              style: TextButton.styleFrom(foregroundColor: scheme.onSecondaryContainer),
+              style: TextButton.styleFrom(
+                foregroundColor: scheme.onSecondaryContainer,
+              ),
             ),
           ],
         ),
@@ -649,13 +694,24 @@ class _EidCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final scheme = context.colors;
-    final name = eid == IslamicEvent.eidAdha ? l10n.eventEidAdha : l10n.eventEidFitr;
+    final name = eid == IslamicEvent.eidAdha
+        ? l10n.eventEidAdha
+        : l10n.eventEidFitr;
     return Card(
       color: scheme.secondaryContainer,
       child: ListTile(
-        leading: Icon(Icons.celebration_outlined, color: scheme.onSecondaryContainer),
-        title: Text(l10n.eidMubarak, style: TextStyle(color: scheme.onSecondaryContainer)),
-        subtitle: Text(name, style: TextStyle(color: scheme.onSecondaryContainer)),
+        leading: Icon(
+          Icons.celebration_outlined,
+          color: scheme.onSecondaryContainer,
+        ),
+        title: Text(
+          l10n.eidMubarak,
+          style: TextStyle(color: scheme.onSecondaryContainer),
+        ),
+        subtitle: Text(
+          name,
+          style: TextStyle(color: scheme.onSecondaryContainer),
+        ),
         trailing: TextButton(
           onPressed: () => ShareCard.show(
             context,
@@ -665,7 +721,9 @@ class _EidCard extends StatelessWidget {
             citation: l10n.greetingEidCitation,
             fileName: 'sakina_eid',
           ),
-          style: TextButton.styleFrom(foregroundColor: scheme.onSecondaryContainer),
+          style: TextButton.styleFrom(
+            foregroundColor: scheme.onSecondaryContainer,
+          ),
           child: Text(l10n.shareGreeting),
         ),
       ),
@@ -692,7 +750,8 @@ class _QuickGrid extends StatelessWidget {
     // An icon and up to two lines of label. The height follows the phone's
     // font size rather than the tile's width, so a large font is not cut off.
     final labelStyle = context.texts.labelSmall;
-    final lineHeight = (labelStyle?.fontSize ?? 11) * (labelStyle?.height ?? 1.45);
+    final lineHeight =
+        (labelStyle?.fontSize ?? 11) * (labelStyle?.height ?? 1.45);
     final labelHeight = MediaQuery.textScalerOf(context).scale(lineHeight * 2);
     return GridView(
       gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
@@ -843,35 +902,45 @@ class _QuranCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return ValueListenableBuilder<KhatmaPlan?>(
       valueListenable: Khatma.notifier,
-      builder: (context, plan, _) => ValueListenableBuilder<List<SuraDataModel>>(
-        valueListenable: RecentSuras.notifier,
-        builder: (context, recent, _) {
-          final Widget child;
-          // Near Ramadan and just after it, the khatma offer comes before
-          // the sura last read.
-          if (plan != null || recent.isEmpty || KhatmaCard.hasSeasonalOffer(now, hijriOffset)) {
-            child = KhatmaCard(now: now, hijriOffset: hijriOffset, onOpenPage: onOpenPage);
-          } else {
-            final sura = recent.first;
-            child = Card(
-              color: context.colors.surfaceContainer,
-              child: ListTile(
-                leading: Icon(
-                  Icons.auto_stories_outlined,
-                  color: context.colors.primary,
-                ),
-                title: Text(context.l10n.continueWhereLeft),
-                subtitle: Text(
-                  context.isArabic ? sura.suraNameAR : sura.suraNameEN,
-                ),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => onOpenSura(sura),
-              ),
-            );
-          }
-          return AnimatedSwitcher(duration: AppDurations.normal, child: child);
-        },
-      ),
+      builder: (context, plan, _) =>
+          ValueListenableBuilder<List<SuraDataModel>>(
+            valueListenable: RecentSuras.notifier,
+            builder: (context, recent, _) {
+              final Widget child;
+              // Near Ramadan and just after it, the khatma offer comes before
+              // the sura last read.
+              if (plan != null ||
+                  recent.isEmpty ||
+                  KhatmaCard.hasSeasonalOffer(now, hijriOffset)) {
+                child = KhatmaCard(
+                  now: now,
+                  hijriOffset: hijriOffset,
+                  onOpenPage: onOpenPage,
+                );
+              } else {
+                final sura = recent.first;
+                child = Card(
+                  color: context.colors.surfaceContainer,
+                  child: ListTile(
+                    leading: Icon(
+                      Icons.auto_stories_outlined,
+                      color: context.colors.primary,
+                    ),
+                    title: Text(context.l10n.continueWhereLeft),
+                    subtitle: Text(
+                      context.isArabic ? sura.suraNameAR : sura.suraNameEN,
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => onOpenSura(sura),
+                  ),
+                );
+              }
+              return AnimatedSwitcher(
+                duration: AppDurations.normal,
+                child: child,
+              );
+            },
+          ),
     );
   }
 }
@@ -902,12 +971,20 @@ class _DailyInspirationState extends State<_DailyInspiration> {
             ButtonSegment(
               value: false,
               icon: const Icon(Icons.menu_book_outlined),
-              label: Text(l10n.verseOfTheDay, maxLines: 1, overflow: TextOverflow.ellipsis),
+              label: Text(
+                l10n.verseOfTheDay,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
             ButtonSegment(
               value: true,
               icon: const Icon(Icons.format_quote_outlined),
-              label: Text(l10n.hadethOfTheDay, maxLines: 1, overflow: TextOverflow.ellipsis),
+              label: Text(
+                l10n.hadethOfTheDay,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
           ],
           selected: {_hadith},

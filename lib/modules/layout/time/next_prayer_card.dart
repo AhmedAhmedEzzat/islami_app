@@ -1,6 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-// intl also exports TextDirection, which shadows the Flutter one.
-import 'package:intl/intl.dart' hide TextDirection;
 
 import '../../../core/services/prayer_times_service.dart';
 import '../../../core/theme/app_colors.dart';
@@ -8,6 +6,7 @@ import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/live_clock.dart';
 import '../../../core/utils/l10n_ext.dart';
 import '../../../core/utils/prayer_labels.dart';
+import '../../../core/utils/app_format.dart';
 
 /// "01:02:03" — hours are not wrapped, so a gap over a day still reads right.
 String formatCountdown(Duration d) {
@@ -41,7 +40,6 @@ class NextPrayerCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = context.colors;
     final next = result.next!;
-    final locale = Localizations.localeOf(context).toLanguageTag();
 
     // Progress through the gap between the previous prayer and the next one.
     final before = result.prayers.lastWhere(
@@ -95,7 +93,7 @@ class NextPrayerCard extends StatelessWidget {
                           ),
                           const SizedBox(width: AppSpacing.md),
                           Text(
-                            DateFormat.jm(locale).format(next.time),
+                            AppFormat.time(context, next.time),
                             style: context.texts.titleMedium?.copyWith(
                               color: scheme.onPrimaryContainer,
                             ),
@@ -109,7 +107,10 @@ class NextPrayerCard extends StatelessWidget {
                   LiveClock(
                     now: now,
                     builder: (context, now) => Text(
-                      formatCountdown(next.time.difference(now)),
+                      AppFormat.digits(
+                        context,
+                        formatCountdown(next.time.difference(now)),
+                      ),
                       // Latin digits keep the countdown steady as it ticks.
                       textDirection: TextDirection.ltr,
                       style: context.texts.titleLarge?.copyWith(

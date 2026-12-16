@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../core/constants/assets.dart';
 import '../../../core/state/radio_cubit.dart';
 import '../../../core/state/radio_state.dart';
 import '../../../core/theme/app_tokens.dart';
@@ -25,7 +24,6 @@ class RadioView extends StatelessWidget {
     // same list with the same streams and only a different title prefix. It
     // was removed rather than left as a control that does nothing.
     return AppBackground(
-      ornament: Assets.radioBackground,
       title: context.l10n.radioTitle,
       actions: const [SleepTimerButton()],
       child: BlocConsumer<RadioCubit, RadioState>(

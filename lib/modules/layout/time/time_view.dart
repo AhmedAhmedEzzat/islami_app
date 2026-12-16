@@ -2,10 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-// intl also exports TextDirection, which shadows the Flutter one.
-import 'package:intl/intl.dart' hide TextDirection;
 
-import '../../../core/constants/assets.dart';
 import '../../../core/services/islamic_calendar.dart';
 import '../../../core/services/notification_refresh.dart';
 import '../../../core/services/prayer_times_service.dart';
@@ -24,6 +21,7 @@ import 'next_prayer_card.dart';
 import 'qibla_view.dart';
 import 'timetable_view.dart';
 import 'tracker_view.dart';
+import '../../../core/utils/app_format.dart';
 
 /// Prayer times for a day, the countdown to the next prayer, and the way
 /// into Qibla, the monthly timetable and the prayer tracker.
@@ -131,7 +129,6 @@ class _TimeViewState extends State<TimeView> {
     final l10n = context.l10n;
 
     return AppBackground(
-      ornament: Assets.timeBackground,
       title: l10n.prayerTimesTitle,
       actions: [
         IconButton(
@@ -304,7 +301,6 @@ class _DayNavigator extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = context.colors;
-    final locale = Localizations.localeOf(context).toLanguageTag();
     final hijri = IslamicCalendar.of(
       day,
       offset: context.watch<SettingsCubit>().state.hijriOffset,
@@ -325,7 +321,7 @@ class _DayNavigator extends StatelessWidget {
               child: Column(
                 children: [
                   Text(
-                    DateFormat.yMMMMEEEEd(locale).format(day),
+                    AppFormat.longDate(context, day),
                     textAlign: TextAlign.center,
                     style: context.texts.titleSmall,
                   ),
@@ -370,7 +366,6 @@ class _PrayerList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = context.colors;
-    final locale = Localizations.localeOf(context).toLanguageTag();
     final cubit = context.read<SettingsCubit>();
 
     return Card(
@@ -408,7 +403,7 @@ class _PrayerList extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
-                          DateFormat.jm(locale).format(entry.time),
+                          AppFormat.time(context, entry.time),
                           style: context.texts.titleMedium?.copyWith(
                             fontWeight: isNext ? FontWeight.w700 : null,
                           ),

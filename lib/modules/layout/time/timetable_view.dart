@@ -10,6 +10,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/l10n_ext.dart';
 import '../../../core/utils/prayer_labels.dart';
+import '../../../core/utils/app_format.dart';
 
 /// The month as plain text to send in a chat: a title line, then one line a
 /// day with each prayer's time. Pure, for tests.
@@ -24,7 +25,8 @@ String timetableText({
   // The names once, so each day's line stays short.
   [for (final e in rows.first.$2) prayerName(e.prayer)].join(' · '),
   '',
-  for (final (day, prayers) in rows) '${dayLabel(day)}:  ${[for (final e in prayers) time(e.time)].join('  ')}',
+  for (final (day, prayers) in rows)
+    '${dayLabel(day)}:  ${[for (final e in prayers) time(e.time)].join('  ')}',
 ].join('\n');
 
 /// Every prayer for every day of a month, as printed mosque timetables are.
@@ -69,9 +71,17 @@ class _TimetableViewState extends State<TimetableView> {
             onPressed: () => SharePlus.instance.share(
               ShareParams(
                 text: timetableText(
-                  title: switch (widget.location.isFallback ? context.l10n.defaultLocation : widget.location.name) {
-                    final place? when place.isNotEmpty => context.l10n.timetableShareTitle(place, DateFormat.yMMMM(locale).format(_month)),
-                    _ => context.l10n.timetableShareTitleNoPlace(DateFormat.yMMMM(locale).format(_month)),
+                  title: switch (widget.location.isFallback
+                      ? context.l10n.defaultLocation
+                      : widget.location.name) {
+                    final place? when place.isNotEmpty =>
+                      context.l10n.timetableShareTitle(
+                        place,
+                        DateFormat.yMMMM(locale).format(_month),
+                      ),
+                    _ => context.l10n.timetableShareTitleNoPlace(
+                      DateFormat.yMMMM(locale).format(_month),
+                    ),
                   },
                   rows: rows,
                   dayLabel: DateFormat('EEE d', locale).format,
@@ -90,7 +100,9 @@ class _TimetableViewState extends State<TimetableView> {
               IconButton(
                 tooltip: MaterialLocalizations.of(context).previousMonthTooltip,
                 icon: const Icon(Icons.chevron_left),
-                onPressed: () => setState(() => _month = DateTime(_month.year, _month.month - 1)),
+                onPressed: () => setState(
+                  () => _month = DateTime(_month.year, _month.month - 1),
+                ),
               ),
               Expanded(
                 child: Text(
@@ -102,12 +114,17 @@ class _TimetableViewState extends State<TimetableView> {
               IconButton(
                 tooltip: MaterialLocalizations.of(context).nextMonthTooltip,
                 icon: const Icon(Icons.chevron_right),
-                onPressed: () => setState(() => _month = DateTime(_month.year, _month.month + 1)),
+                onPressed: () => setState(
+                  () => _month = DateTime(_month.year, _month.month + 1),
+                ),
               ),
             ],
           ),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: AppSpacing.xs),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.sm,
+              vertical: AppSpacing.xs,
+            ),
             child: Row(
               children: [
                 SizedBox(width: 56, child: Text('', style: head)),
@@ -131,7 +148,10 @@ class _TimetableViewState extends State<TimetableView> {
               itemBuilder: (context, i) {
                 final (day, entries) = rows[i];
                 final isToday = day == today;
-                final hijri = IslamicCalendar.of(day, offset: settings.hijriOffset);
+                final hijri = IslamicCalendar.of(
+                  day,
+                  offset: settings.hijriOffset,
+                );
                 return Container(
                   color: isToday
                       ? scheme.secondaryContainer
@@ -148,14 +168,23 @@ class _TimetableViewState extends State<TimetableView> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              DateFormat.E(locale).add_d().format(day),
+                              AppFormat.date(
+                                context,
+                                DateFormat.E(locale).add_d(),
+                                day,
+                              ),
                               style: context.texts.labelMedium?.copyWith(
                                 fontWeight: isToday ? FontWeight.w700 : null,
                               ),
                             ),
                             Text(
-                              '${hijri.hDay}/${hijri.hMonth}',
-                              style: context.texts.labelSmall?.copyWith(color: scheme.primary),
+                              AppFormat.digits(
+                                context,
+                                '${hijri.hDay}/${hijri.hMonth}',
+                              ),
+                              style: context.texts.labelSmall?.copyWith(
+                                color: scheme.primary,
+                              ),
                             ),
                           ],
                         ),
@@ -163,10 +192,12 @@ class _TimetableViewState extends State<TimetableView> {
                       for (final e in entries)
                         Expanded(
                           child: Text(
-                            time.format(e.time),
+                            AppFormat.digits(context, time.format(e.time)),
                             textAlign: TextAlign.center,
                             style: context.texts.bodySmall?.copyWith(
-                              fontFeatures: const [FontFeature.tabularFigures()],
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
                               fontWeight: isToday ? FontWeight.w700 : null,
                             ),
                           ),
