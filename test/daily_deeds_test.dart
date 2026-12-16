@@ -48,6 +48,13 @@ void main() {
     expect(DailyDeeds.hidden(), {'witr'});
   });
 
+  test('the card counts full days in the week, not a run', () async {
+    await doAll(ago(1));
+    await doAll(ago(3));
+    await doAll(ago(7)); // Outside the seven days.
+    expect(DailyDeeds.fullDaysThisWeek(today), 2);
+  });
+
   test('the streak counts full days back from today, by calendar date', () async {
     await DailyDeeds.setShown('witr', false);
     for (final n in [1, 2, 3]) {

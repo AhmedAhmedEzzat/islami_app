@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 
+import '../../../core/services/day_modes.dart';
+import '../../../core/services/prayer_times_service.dart';
 import '../../../core/services/prayer_tracker.dart';
 import '../../../core/services/qada.dart';
 import '../../../core/theme/app_colors.dart';
@@ -10,17 +12,29 @@ import '../../../core/utils/l10n_ext.dart';
 import '../../../core/utils/prayer_labels.dart';
 import '../../../core/widgets/text_prompt_dialog.dart';
 
-/// Log each of the five prayers as you pray it, with a streak and the week
-/// at a glance, and count the missed prayers still to make up.
+/// Log each of the five prayers as you pray it, with the week at a glance
+/// and how steady it has been, and count the missed prayers still to make
+/// up. Nothing here ever reads as lost: a missed day a week is forgiven,
+/// excused days are left out, and travel days show the shortened prayers.
 class TrackerView extends StatefulWidget {
   const TrackerView({super.key});
+
+  static Key modeKey(DayMode mode) => ValueKey('tracker-mode-${mode.name}');
 
   @override
   State<TrackerView> createState() => _TrackerViewState();
 }
 
 class _TrackerViewState extends State<TrackerView> {
+  /// The four-rak'ah prayers, which may be shortened while travelling.
+  static const _shortened = {PrayerName.dhuhr, PrayerName.asr, PrayerName.isha};
+
   DateTime _selected = DateUtils.dateOnly(DateTime.now());
+
+  Future<void> _setMode(DayMode mode, bool on) async {
+    await DayModes.set(mode, on);
+    if (mounted) setState(() {});
+  }
 
   Future<void> _toggle(prayer) async {
     HapticFeedback.selectionClick();
@@ -36,6 +50,10 @@ class _TrackerViewState extends State<TrackerView> {
     final locale = Localizations.localeOf(context).toLanguageTag();
     // The last seven days, oldest first, by calendar date.
     final week = PrayerTracker.lastDays(today, 7);
+    final weekCount = PrayerTracker.week(today);
+    final steady = PrayerTracker.steadyRun(today);
+    final selectedExcused = DayModes.isExcused(_selected);
+    final selectedTravel = DayModes.isTravel(_selected);
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.prayerTracker)),
@@ -46,8 +64,10 @@ class _TrackerViewState extends State<TrackerView> {
             children: [
               Expanded(
                 child: _Stat(
-                  icon: Icons.local_fire_department_outlined,
-                  label: l10n.trackerStreak(PrayerTracker.streak(today)),
+                  icon: Icons.calendar_view_week_outlined,
+                  label: weekCount.outOf == 0
+                      ? l10n.trackerWeekNone
+                      : l10n.trackerWeekDays(weekCount.kept, weekCount.outOf),
                 ),
               ),
               const SizedBox(width: AppSpacing.sm),
@@ -58,6 +78,15 @@ class _TrackerViewState extends State<TrackerView> {
                 ),
               ),
             ],
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            steady > 0 ? l10n.trackerSteady(steady) : l10n.trackerWelcomeBack,
+            style: context.texts.titleSmall,
+          ),
+          Text(
+            l10n.trackerGraceNote,
+            style: context.texts.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
           ),
           const SizedBox(height: AppSpacing.xl),
           Text(l10n.trackerThisWeek, style: context.texts.titleMedium),
@@ -79,6 +108,17 @@ class _TrackerViewState extends State<TrackerView> {
                         children: [
                           Text(DateFormat.E(locale).format(day), style: context.texts.labelSmall),
                           const SizedBox(height: AppSpacing.xs),
+                          if (DayModes.isTravel(day))
+                            Icon(Icons.luggage_outlined, size: 12, color: scheme.onSurfaceVariant),
+                          if (DayModes.isExcused(day))
+                            Tooltip(
+                              message: l10n.excusedDay,
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+                                child: Icon(Icons.pause_circle_outline, size: 18, color: scheme.onSurfaceVariant),
+                              ),
+                            )
+                          else
                           for (final p in PrayerTracker.prayers)
                             Container(
                               margin: const EdgeInsets.all(1.5),
@@ -106,7 +146,7 @@ class _TrackerViewState extends State<TrackerView> {
             style: context.texts.titleMedium,
           ),
           Text(
-            l10n.trackerHint,
+            selectedExcused ? l10n.excusedSubtitle : l10n.trackerHint,
             style: context.texts.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
           ),
           const SizedBox(height: AppSpacing.sm),
@@ -119,7 +159,35 @@ class _TrackerViewState extends State<TrackerView> {
                     value: PrayerTracker.isDone(_selected, p),
                     onChanged: (_) => _toggle(p),
                     title: Text(prayerLabel(context, p)),
+                    subtitle: selectedTravel && _shortened.contains(p) ? Text(l10n.travelTwoRakahs) : null,
                     controlAffinity: ListTileControlAffinity.trailing,
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xl),
+          Text(l10n.dayModesTitle, style: context.texts.titleMedium),
+          const SizedBox(height: AppSpacing.sm),
+          Card(
+            color: scheme.surfaceContainerLow,
+            child: Column(
+              children: [
+                for (final (mode, icon, title, subtitle) in [
+                  (DayMode.excused, Icons.pause_circle_outline, l10n.excusedSetting, l10n.excusedSubtitle),
+                  (DayMode.travel, Icons.luggage_outlined, l10n.travelSetting, l10n.travelSubtitle),
+                ])
+                  SwitchListTile(
+                    key: TrackerView.modeKey(mode),
+                    value: DayModes.isOn(mode, today),
+                    secondary: Icon(icon),
+                    title: Text(title),
+                    subtitle: Text(
+                      DayModes.isOn(mode, today)
+                          ? '${l10n.dayModeSince(DateFormat.MMMd(locale).format(DayModes.since(mode)!))}\n$subtitle'
+                          : subtitle,
+                    ),
+                    isThreeLine: true,
+                    onChanged: (on) => _setMode(mode, on),
                   ),
               ],
             ),
@@ -286,12 +354,13 @@ class _Last30Days extends StatelessWidget {
     final l10n = context.l10n;
     final scheme = context.colors;
     final span = PrayerTracker.lastDays(today, days);
+    final excused = {for (final d in span) if (DayModes.isExcused(d)) d};
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(l10n.trackerLast30, style: context.texts.titleMedium),
         Text(
-          l10n.trackerBestStreak(PrayerTracker.bestStreak(today)),
+          l10n.trackerBestSteady(PrayerTracker.bestSteadyRun(today)),
           style: context.texts.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
         ),
         const SizedBox(height: AppSpacing.sm),
@@ -318,11 +387,17 @@ class _Last30Days extends StatelessWidget {
                                 Expanded(
                                   child: AspectRatio(
                                     aspectRatio: 1,
+                                    // An excused day is an empty outline: neither done nor missed.
                                     child: Container(
                                       margin: const EdgeInsets.all(0.5),
                                       decoration: BoxDecoration(
                                         borderRadius: BorderRadius.circular(2),
-                                        color: PrayerTracker.isDone(day, p) ? scheme.primary : scheme.outlineVariant.withValues(alpha: 0.5),
+                                        border: excused.contains(day) ? Border.all(color: scheme.outlineVariant) : null,
+                                        color: PrayerTracker.isDone(day, p)
+                                            ? scheme.primary
+                                            : excused.contains(day)
+                                            ? null
+                                            : scheme.outlineVariant.withValues(alpha: 0.5),
                                       ),
                                     ),
                                   ),
@@ -333,7 +408,7 @@ class _Last30Days extends StatelessWidget {
                         SizedBox(
                           width: 38,
                           child: Text(
-                            l10n.percentValue((PrayerTracker.daysDone(p, today, days) * 100 / days).round()),
+                            _percent(context, PrayerTracker.prayerDays(p, today, days)),
                             textAlign: TextAlign.end,
                             style: context.texts.labelMedium?.copyWith(color: scheme.onSurfaceVariant),
                           ),
@@ -349,6 +424,9 @@ class _Last30Days extends StatelessWidget {
     );
   }
 }
+
+String _percent(BuildContext context, ({int done, int outOf}) d) =>
+    d.outOf == 0 ? '–' : context.l10n.percentValue((d.done * 100 / d.outOf).round());
 
 class _Stat extends StatelessWidget {
   const _Stat({required this.icon, required this.label});

@@ -21,6 +21,14 @@ void main() {
     expect(ReadingStats.pagesOn(today), 2);
   });
 
+  test('days read this week counts days, not pages, and only seven of them', () async {
+    await ReadingStats.notePage(1, at: today);
+    await ReadingStats.notePage(2, at: today);
+    await ReadingStats.notePage(3, at: ago(2));
+    await ReadingStats.notePage(4, at: ago(7));
+    expect(ReadingStats.daysThisWeek(today), 2);
+  });
+
   test('the week adds up the last seven days only', () async {
     await ReadingStats.notePage(1, at: today);
     await ReadingStats.notePage(2, at: ago(6));

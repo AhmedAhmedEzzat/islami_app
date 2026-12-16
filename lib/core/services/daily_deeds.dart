@@ -129,6 +129,15 @@ abstract final class DailyDeeds {
     return deeds.every((d) => done.contains(d.id));
   }
 
+  /// On how many of the seven days ending [today] every deed was done.
+  static int fullDaysThisWeek(DateTime today) {
+    var n = 0;
+    for (var i = 0; i < 7; i++) {
+      if (_wasFull(DateTime(today.year, today.month, today.day - i))) n++;
+    }
+    return n;
+  }
+
   /// Consecutive days with every deed on the list done, counting back from
   /// [today]; an unfinished today does not break a run that reached
   /// yesterday. By calendar date, so clock changes cannot skip a day.

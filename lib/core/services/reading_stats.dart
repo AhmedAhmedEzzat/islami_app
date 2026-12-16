@@ -38,6 +38,15 @@ abstract final class ReadingStats {
     return n;
   }
 
+  /// On how many of the seven days ending [today] some reading was done.
+  static int daysThisWeek(DateTime today) {
+    var n = 0;
+    for (var i = 0; i < 7; i++) {
+      if (pagesOn(_back(today, i)) > 0) n++;
+    }
+    return n;
+  }
+
   /// Consecutive days with some reading, counting back from [today]. Today
   /// counts once read in, so an unread today does not break yesterday's run.
   static int streak(DateTime today) {

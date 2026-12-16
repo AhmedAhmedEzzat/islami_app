@@ -40,7 +40,8 @@ class DailyDeedsCard extends StatelessWidget {
         final deeds = DailyDeeds.visible();
         final done = DailyDeeds.doneOn(today);
         final count = deeds.where((d) => done.contains(d.id)).length;
-        final streak = DailyDeeds.streak(today);
+        // A count of the week rather than a run, so a missed day is not a loss.
+        final week = DailyDeeds.fullDaysThisWeek(today);
         return Card(
           color: scheme.surfaceContainer,
           child: Padding(
@@ -60,7 +61,7 @@ class DailyDeedsCard extends StatelessWidget {
                           Text(
                             [
                               l10n.deedsProgress(count, deeds.length),
-                              if (streak > 0) l10n.deedsStreak(streak),
+                              if (week > 0) l10n.deedsWeek(week),
                             ].join(' · '),
                             style: context.texts.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
                           ),
