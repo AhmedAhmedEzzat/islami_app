@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/services/mushaf_layout.dart';
@@ -36,6 +37,9 @@ class MadaniMushaf extends StatefulWidget {
 
   /// The page now on screen and, in a two-page spread, the page facing it.
   final void Function(int page, int? facing)? onPageChanged;
+
+  /// A verse held down: opens what can be done with it. A plain tap belongs
+  /// to [onTapPage], so reading full screen is one tap anywhere on the page.
   final ValueChanged<VerseRef>? onVerseTap;
 
   /// The verse being recited. Highlighted, and followed onto its page.
@@ -146,7 +150,9 @@ class MadaniMushafState extends State<MadaniMushaf> {
   Widget build(BuildContext context) {
     // Read here, in build: the pages below are built later, during layout,
     // where a select would trip provider's "outside of build" assertion.
-    final zoom = context.select<SettingsCubit, double>((c) => c.state.quranFontScale);
+    final zoom = context.select<SettingsCubit, double>(
+      (c) => c.state.quranFontScale,
+    );
     return LayoutBuilder(
       builder: (context, box) {
         final spread = showsSpread(box.biggest);
@@ -202,17 +208,20 @@ class MadaniMushafState extends State<MadaniMushaf> {
 
   Widget _sheet(int page, double zoom) {
     if (page > MushafLayout.pageCount) return const SizedBox.shrink();
-    return MushafSheet(
-      // A turned page opens at its top.
-      key: ValueKey(page),
-      layout: widget.layout,
-      page: page,
-      zoom: zoom,
-      words: _textFor(page),
-      highlight: widget.highlight,
-      isBookmarked: widget.isBookmarked,
-      verseTint: widget.verseTint,
-      onVerseTap: widget.onVerseTap,
+    // Its own layer, so a page sliding in or out is moved, not repainted.
+    return RepaintBoundary(
+      child: MushafSheet(
+        // A turned page opens at its top.
+        key: ValueKey(page),
+        layout: widget.layout,
+        page: page,
+        zoom: zoom,
+        words: _textFor(page),
+        highlight: widget.highlight,
+        isBookmarked: widget.isBookmarked,
+        verseTint: widget.verseTint,
+        onVerseTap: widget.onVerseTap,
+      ),
     );
   }
 }
@@ -264,12 +273,15 @@ class _Paper {
   /// The reader's chosen paper; "auto" is cream by day and dark at night,
   /// following the app's theme.
   static _Paper of(BuildContext context) {
-    final choice = context.select<SettingsCubit, MushafPaper>((c) => c.state.mushafPaper);
+    final choice = context.select<SettingsCubit, MushafPaper>(
+      (c) => c.state.mushafPaper,
+    );
     return switch (choice) {
       MushafPaper.white => _white,
       MushafPaper.sepia => _sepia,
       MushafPaper.night => _night,
-      MushafPaper.auto => Theme.of(context).brightness == Brightness.dark ? _night : _cream,
+      MushafPaper.auto =>
+        Theme.of(context).brightness == Brightness.dark ? _night : _cream,
     };
   }
 }
@@ -381,7 +393,7 @@ class MushafSheet extends StatelessWidget {
     final firstWord = layout.firstWord(page);
     final head = TextStyle(
       fontFamily: 'Janna',
-      fontSize: 12,
+      fontSize: 13,
       color: paper.frame,
       height: 1.2,
     );
@@ -397,9 +409,14 @@ class MushafSheet extends StatelessWidget {
       child: Row(
         textDirection: TextDirection.rtl,
         children: [
-          if (meta != null) Text(juzName(meta.juzOf(firstWord.verse)), style: head),
+          if (meta != null)
+            Text(juzName(meta.juzOf(firstWord.verse)), style: head),
           const Spacer(),
-          if (meta != null) Text('سورة ${_plainName(meta.sura(lastText.sura).nameAr)}', style: head),
+          if (meta != null)
+            Text(
+              'سورة ${_plainName(meta.sura(lastText.sura).nameAr)}',
+              style: head,
+            ),
         ],
       ),
     );
@@ -428,14 +445,23 @@ class MushafSheet extends StatelessWidget {
                         child: words == null
                             ? SizedBox(
                                 height: box.maxHeight * 0.7,
-                                child: Center(child: CircularProgressIndicator(color: paper.frame)),
+                                child: Center(
+                                  child: CircularProgressIndicator(
+                                    color: paper.frame,
+                                  ),
+                                ),
                               )
                             : _FlowingLines(
                                 lines: lines,
                                 paper: paper,
                                 zoom: zoom,
                                 center: page <= 2,
-                                itemsOf: (line) => _Lines.itemsOf(line, words!, isBookmarked, verseTint),
+                                itemsOf: (line) => _Lines.itemsOf(
+                                  line,
+                                  words!,
+                                  isBookmarked,
+                                  verseTint,
+                                ),
                                 highlight: highlight,
                                 onVerseTap: onVerseTap,
                               ),
@@ -467,12 +493,21 @@ class MushafSheet extends StatelessWidget {
                 child: Row(
                   textDirection: TextDirection.ltr,
                   children: [
-                    _Margin(show: outerIsLeft, marks: marks, lineCount: lines.length, paper: paper),
+                    _Margin(
+                      outer: outerIsLeft,
+                      marks: marks,
+                      lineCount: lines.length,
+                      paper: paper,
+                    ),
                     Expanded(
                       child: _Frame(
                         color: paper.frame,
                         child: words == null
-                            ? Center(child: CircularProgressIndicator(color: paper.frame))
+                            ? Center(
+                                child: CircularProgressIndicator(
+                                  color: paper.frame,
+                                ),
+                              )
                             : _Lines(
                                 layout: layout,
                                 page: page,
@@ -486,7 +521,12 @@ class MushafSheet extends StatelessWidget {
                               ),
                       ),
                     ),
-                    _Margin(show: !outerIsLeft, marks: marks, lineCount: lines.length, paper: paper),
+                    _Margin(
+                      outer: !outerIsLeft,
+                      marks: marks,
+                      lineCount: lines.length,
+                      paper: paper,
+                    ),
                   ],
                 ),
               ),
@@ -526,34 +566,39 @@ class _Frame extends StatelessWidget {
         decoration: BoxDecoration(
           border: Border.all(color: color.withValues(alpha: 0.55), width: 0.8),
         ),
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
         child: child,
       ),
     );
   }
 }
 
-/// The outer margin, where the start of each hizb quarter is marked.
+/// A side margin. The outer one, away from the binding, marks where each
+/// hizb quarter begins; the inner one is only a sliver, so the text gets the
+/// width. Both keep their size on every page, so the type never changes size
+/// from one page to the next.
 class _Margin extends StatelessWidget {
   const _Margin({
-    required this.show,
+    required this.outer,
     required this.marks,
     required this.lineCount,
     required this.paper,
   });
 
-  final bool show;
+  final bool outer;
   final Map<int, int> marks;
   final int lineCount;
   final _Paper paper;
 
-  static const double width = 22;
+  static const double outerWidth = 18;
+  static const double innerWidth = 4;
 
   @override
   Widget build(BuildContext context) {
-    if (!show || marks.isEmpty) return const SizedBox(width: width);
+    if (!outer) return const SizedBox(width: innerWidth);
+    if (marks.isEmpty) return const SizedBox(width: outerWidth);
     return SizedBox(
-      width: width,
+      width: outerWidth,
       child: Padding(
         // Matches the frame's rules and padding, so marks sit level with lines.
         padding: const EdgeInsets.symmetric(vertical: 1.6 + 2 + 0.8 + 6),
@@ -585,7 +630,7 @@ class _QuarterMark extends StatelessWidget {
     final part = const ['', '¼', '½', '¾'][(quarter - 1) % 4];
     final style = TextStyle(
       fontFamily: 'Janna',
-      fontSize: 8,
+      fontSize: 9,
       height: 1.1,
       color: paper.accent,
       fontWeight: FontWeight.w700,
@@ -769,7 +814,9 @@ class _Lines extends StatelessWidget {
       }
       if (w == line.last) break;
       w = endsVerse
-          ? (w.ayah < words[w.sura]!.length ? WordRef(w.sura, w.ayah + 1, 1) : WordRef(w.sura + 1, 1, 1))
+          ? (w.ayah < words[w.sura]!.length
+                ? WordRef(w.sura, w.ayah + 1, 1)
+                : WordRef(w.sura + 1, 1, 1))
           : WordRef(w.sura, w.ayah, w.word + 1);
     }
     return items;
@@ -803,7 +850,12 @@ class _FlowingLines extends StatelessWidget {
 
   /// Breaks [items] into lines no wider than [width], never splitting a verse
   /// rosette from the word it closes.
-  static List<List<_Item>> breakLines(List<_Item> items, List<double> widths, double gap, double width) {
+  static List<List<_Item>> breakLines(
+    List<_Item> items,
+    List<double> widths,
+    double gap,
+    double width,
+  ) {
     final out = <List<_Item>>[];
     var line = <_Item>[];
     var used = 0.0;
@@ -835,13 +887,14 @@ class _FlowingLines extends StatelessWidget {
         final fontSize = box.maxWidth / MushafSheet.lineEm * zoom;
         final lineHeight = fontSize * 2.1;
         final gap = fontSize * 0.25;
-        final style = TextStyle(fontFamily: 'AmiriQuran', fontSize: fontSize, height: 1.0, color: paper.ink);
+        final style = TextStyle(
+          fontFamily: 'AmiriQuran',
+          fontSize: fontSize,
+          height: 1.0,
+          color: paper.ink,
+        );
 
-        double measure(String text) => (TextPainter(
-          text: TextSpan(text: text, style: style),
-          textDirection: TextDirection.rtl,
-          textScaler: TextScaler.noScaling,
-        )..layout()).width;
+        double measure(String text) => _TextLine.widthOf(text, style);
 
         final children = <Widget>[];
         var run = <_Item>[];
@@ -876,7 +929,11 @@ class _FlowingLines extends StatelessWidget {
               children.add(
                 SizedBox(
                   height: lineHeight,
-                  child: _SuraTitle(sura: line.sura, style: style, paper: paper),
+                  child: _SuraTitle(
+                    sura: line.sura,
+                    style: style,
+                    paper: paper,
+                  ),
                 ),
               );
             case MushafLineKind.basmala:
@@ -947,14 +1004,32 @@ class _TextLine extends StatelessWidget {
   /// stretched, which would leave words stranded far apart.
   static const double _stretchFrom = 0.5;
 
+  /// Widths already measured, by size, colour-free style and text. A page is
+  /// rebuilt whenever the recited verse moves on or a bookmark changes, and
+  /// shaping its fifteen lines again each time is most of that work.
+  static final Map<(double, String?, String), double> _widths = {};
+
+  /// The width [text] takes in [style], shaped once and then remembered.
+  static double widthOf(String text, TextStyle style) {
+    final key = (style.fontSize ?? 14, style.fontFamily, text);
+    final known = _widths[key];
+    if (known != null) return known;
+    // Enough for a few hundred pages at two sizes; past that, start afresh.
+    if (_widths.length > 20000) _widths.clear();
+    final painter = TextPainter(
+      text: TextSpan(text: text, style: style),
+      textDirection: TextDirection.rtl,
+      textScaler: TextScaler.noScaling,
+    )..layout();
+    final width = painter.width;
+    painter.dispose();
+    return _widths[key] = width;
+  }
+
   @override
   Widget build(BuildContext context) {
     final gap = style.fontSize! * 0.25;
-    final natural = (TextPainter(
-      text: TextSpan(text: items.map((i) => i.text).join(' '), style: style),
-      textDirection: TextDirection.rtl,
-      textScaler: TextScaler.noScaling,
-    )..layout()).width;
+    final natural = widthOf(items.map((i) => i.text).join(' '), style);
 
     final cells = [for (final item in items) _cell(context, item)];
     Widget spaced(MainAxisSize size) => Row(
@@ -998,14 +1073,24 @@ class _TextLine extends StatelessWidget {
     );
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTap: onVerseTap == null ? null : () => onVerseTap!(item.verse),
+      // Held, not tapped: a tap anywhere on the page shows or hides the bars.
+      onLongPress: onVerseTap == null
+          ? null
+          : () {
+              HapticFeedback.selectionClick();
+              onVerseTap!(item.verse);
+            },
       // The verse being recited outshines the reader's own highlight.
       child: lit || item.tint != null
           ? DecoratedBox(
               decoration: BoxDecoration(
                 color: lit
                     ? context.colors.primary.withValues(alpha: 0.18)
-                    : item.tint!.withValues(alpha: paper.paper.computeLuminance() < 0.3 ? 0.32 : 0.38),
+                    : item.tint!.withValues(
+                        alpha: paper.paper.computeLuminance() < 0.3
+                            ? 0.32
+                            : 0.38,
+                      ),
                 borderRadius: BorderRadius.circular(4),
               ),
               child: text,

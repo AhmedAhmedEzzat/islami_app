@@ -59,13 +59,19 @@ abstract final class PrefsKeys {
   static String readingDay(String day) => 'reading.$day';
   static const String readingDays = 'reading.days';
   static const String khatma = 'quran.khatma';
-  static const String focusHintShown = 'quran.focusHintShown';
+  // A new name since the hint also tells of holding a verse, so readers who
+  // saw the old one are told once more.
+  static const String focusHintShown = 'quran.focusHintShown.v2';
+
+  /// The tafsir the reader last chose in the verse sheet.
+  static const String lastTafsir = 'quran.lastTafsir';
 
   /// Read natively by the home screen widget as "flutter.widget.prayers".
   static const String widgetPrayers = 'widget.prayers';
 
   /// The suras of a reciter saved for offline listening, as numbers.
-  static String recitationDownloads(String reciterId) => 'recitation.downloads.$reciterId';
+  static String recitationDownloads(String reciterId) =>
+      'recitation.downloads.$reciterId';
   static const String hadethFavourites = 'hadeth.favourites';
 
   /// Adhkar kept as favourites, by their Hisn al-Muslim id.

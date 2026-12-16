@@ -3,8 +3,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../../../core/constants/prefs_keys.dart';
 import '../../../../core/services/quran_meta.dart';
 import '../../../../core/services/quran_service.dart';
+import '../../../../core/services/shared_prefs_helper.dart';
 import '../../../../core/services/tafsir_service.dart';
 import '../../../../core/state/bookmarks_cubit.dart';
 import '../../../../core/state/quran_player_cubit.dart';
@@ -16,8 +18,8 @@ import '../../../../models/sura_data_model.dart';
 import 'verse_image_share.dart';
 import 'verse_note_section.dart';
 
-/// Everything you can do with one verse: read its translation and tafsir,
-/// play from it, bookmark, copy or share it.
+/// Everything you can do with one verse: read its tafsir and translation,
+/// play from it, bookmark, copy or share it, and step on to the next verse.
 class VerseSheet extends StatefulWidget {
   const VerseSheet({
     super.key,
@@ -29,6 +31,11 @@ class VerseSheet extends StatefulWidget {
 
   final SuraDataModel sura;
   final ScrollController? scrollController;
+
+  static const Key tafsirPickerKey = ValueKey('verse-sheet-tafsir-picker');
+  static const Key tafsirTextKey = ValueKey('verse-sheet-tafsir-text');
+  static const Key previousKey = ValueKey('verse-sheet-previous');
+  static const Key nextKey = ValueKey('verse-sheet-next');
 
   /// 1-based.
   final int ayah;
@@ -47,7 +54,7 @@ class VerseSheet extends StatefulWidget {
       showDragHandle: true,
       builder: (_) => DraggableScrollableSheet(
         expand: false,
-        initialChildSize: 0.6,
+        initialChildSize: 0.75,
         minChildSize: 0.35,
         maxChildSize: 0.95,
         builder: (context, controller) => VerseSheet(
@@ -65,12 +72,32 @@ class VerseSheet extends StatefulWidget {
 }
 
 class _VerseSheetState extends State<VerseSheet> {
-  Tafsir _tafsir = Tafsir.muyassar;
+  late Tafsir _tafsir = _savedTafsir();
   late Future<List<String>?> _tafsirFuture;
   late Future<List<String>> _translation;
 
+  /// The verse on show. Starts at the one opened and moves with the
+  /// previous and next buttons, so a passage's tafsir reads on without
+  /// closing the sheet.
+  late int _ayah = widget.ayah;
+  late String _text = widget.text;
+
+  /// The sura's verses, for moving to the next one. Cached by the service.
+  late final Future<List<String>> _verses = QuranService.loadSura(
+    widget.sura.suraID,
+  );
+
   int get _suraNumber => int.parse(widget.sura.suraID);
-  VerseRef get _ref => VerseRef(_suraNumber, widget.ayah);
+  VerseRef get _ref => VerseRef(_suraNumber, _ayah);
+  int get _verseCount => int.tryParse(widget.sura.suraVersesNumber) ?? 0;
+
+  static Tafsir _savedTafsir() {
+    final saved = LocalStorageServices.getString(PrefsKeys.lastTafsir);
+    return Tafsir.values.firstWhere(
+      (t) => t.name == saved,
+      orElse: () => Tafsir.muyassar,
+    );
+  }
 
   @override
   void initState() {
@@ -80,14 +107,28 @@ class _VerseSheetState extends State<VerseSheet> {
   }
 
   void _selectTafsir(Tafsir t) {
+    LocalStorageServices.setString(PrefsKeys.lastTafsir, t.name);
     setState(() {
       _tafsir = t;
       _tafsirFuture = TafsirService.forSura(t, _suraNumber);
     });
   }
 
+  Future<void> _goTo(int ayah) async {
+    if (ayah < 1 || (_verseCount > 0 && ayah > _verseCount)) return;
+    final verses = await _verses;
+    if (!mounted || ayah > verses.length) return;
+    setState(() {
+      _ayah = ayah;
+      _text = verses[ayah - 1];
+    });
+    // Back to the top, where the new verse is.
+    final controller = widget.scrollController;
+    if (controller != null && controller.hasClients) controller.jumpTo(0);
+  }
+
   String get _citation =>
-      '${widget.sura.suraNameAR} (${widget.sura.suraNameEN}) ${widget.ayah}';
+      '${widget.sura.suraNameAR} (${widget.sura.suraNameEN}) $_ayah';
 
   @override
   Widget build(BuildContext context) {
@@ -110,10 +151,14 @@ class _VerseSheetState extends State<VerseSheet> {
             Expanded(
               child: Text(
                 l10n.verseRef(
-                  context.isArabic ? widget.sura.suraNameAR : widget.sura.suraNameEN,
-                  widget.ayah,
+                  context.isArabic
+                      ? widget.sura.suraNameAR
+                      : widget.sura.suraNameEN,
+                  _ayah,
                 ),
-                style: context.texts.titleMedium?.copyWith(color: scheme.primary),
+                style: context.texts.titleMedium?.copyWith(
+                  color: scheme.primary,
+                ),
               ),
             ),
             if (meta != null)
@@ -129,10 +174,7 @@ class _VerseSheetState extends State<VerseSheet> {
           const SizedBox(height: AppSpacing.sm),
           Align(
             alignment: AlignmentDirectional.centerStart,
-            child: Chip(
-              avatar: const Text('۩'),
-              label: Text(l10n.sajdaVerse),
-            ),
+            child: Chip(avatar: const Text('۩'), label: Text(l10n.sajdaVerse)),
           ),
         ],
         const SizedBox(height: AppSpacing.md),
@@ -143,7 +185,7 @@ class _VerseSheetState extends State<VerseSheet> {
             borderRadius: AppRadius.cardRadius,
           ),
           child: Text(
-            widget.text,
+            _text,
             textAlign: TextAlign.center,
             textDirection: TextDirection.rtl,
             style: TextStyle(
@@ -157,11 +199,10 @@ class _VerseSheetState extends State<VerseSheet> {
         const SizedBox(height: AppSpacing.md),
         _Actions(
           onPlay: () {
-            final total = int.tryParse(widget.sura.suraVersesNumber) ?? 0;
             context.read<QuranPlayerCubit>().playFrom(
               suraId: widget.sura.suraID,
-              fromAyah: widget.ayah,
-              totalAyahs: total,
+              fromAyah: _ayah,
+              totalAyahs: _verseCount,
               reciterId: context.read<SettingsCubit>().state.reciterId,
             );
             Navigator.pop(context);
@@ -170,50 +211,37 @@ class _VerseSheetState extends State<VerseSheet> {
           onBookmark: () async {
             final added = await context.read<BookmarksCubit>().toggle(_ref);
             if (!context.mounted || !added) return;
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text(l10n.bookmarkAdded)),
-            );
+            ScaffoldMessenger.of(context)
+                .showSnackBar(SnackBar(content: Text(l10n.bookmarkAdded)));
           },
           onCopy: () async {
-            await Clipboard.setData(ClipboardData(text: '${widget.text}\n\n— $_citation'));
-            if (!context.mounted) return;
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text(l10n.copied)),
+            await Clipboard.setData(
+              ClipboardData(text: '$_text\n\n— $_citation'),
             );
+            if (!context.mounted) return;
+            ScaffoldMessenger.of(context)
+                .showSnackBar(SnackBar(content: Text(l10n.copied)));
           },
           onShare: () => SharePlus.instance.share(
-            ShareParams(text: '${widget.text}\n\n— $_citation'),
+            ShareParams(text: '$_text\n\n— $_citation'),
           ),
-          onShareImage: () => VerseImageShare.share(
-            context,
-            text: widget.text,
-            citation: _citation,
-          ),
+          onShareImage: () =>
+              VerseImageShare.share(context, text: _text, citation: _citation),
         ),
-        const SizedBox(height: AppSpacing.xl),
-        VerseNoteSection(verse: _ref, title: _SectionTitle(l10n.myNotesSection)),
-        const SizedBox(height: AppSpacing.xl),
-        _SectionTitle(l10n.translationTitle, subtitle: l10n.translationSource),
-        FutureBuilder<List<String>>(
-          future: _translation,
-          builder: (context, snap) {
-            final list = snap.data;
-            if (list == null || widget.ayah > list.length) {
-              return const _Loading();
-            }
-            return Text(
-              list[widget.ayah - 1],
-              textDirection: TextDirection.ltr,
-              style: context.texts.bodyLarge?.copyWith(height: 1.6),
-            );
-          },
-        ),
+        // Tafsir comes first: it is what a verse is most often opened for.
         const SizedBox(height: AppSpacing.xl),
         _SectionTitle(l10n.tafsirTitle),
         SegmentedButton<Tafsir>(
+          key: VerseSheet.tafsirPickerKey,
           segments: [
-            ButtonSegment(value: Tafsir.muyassar, label: Text(l10n.tafsirMuyassar)),
-            ButtonSegment(value: Tafsir.jalalayn, label: Text(l10n.tafsirJalalayn)),
+            ButtonSegment(
+              value: Tafsir.muyassar,
+              label: Text(l10n.tafsirMuyassar),
+            ),
+            ButtonSegment(
+              value: Tafsir.jalalayn,
+              label: Text(l10n.tafsirJalalayn),
+            ),
           ],
           selected: {_tafsir},
           onSelectionChanged: (s) => _selectTafsir(s.first),
@@ -226,13 +254,15 @@ class _VerseSheetState extends State<VerseSheet> {
               return const _Loading();
             }
             final list = snap.data;
-            if (list == null || widget.ayah > list.length) {
+            if (list == null || _ayah > list.length) {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     // Saving it all for later is a phone feature.
-                    TafsirService.supported ? l10n.tafsirUnavailable : l10n.tafsirUnavailableWeb,
+                    TafsirService.supported
+                        ? l10n.tafsirUnavailable
+                        : l10n.tafsirUnavailableWeb,
                     style: context.texts.bodyMedium?.copyWith(
                       color: scheme.onSurfaceVariant,
                     ),
@@ -248,18 +278,65 @@ class _VerseSheetState extends State<VerseSheet> {
               );
             }
             return Text(
-              list[widget.ayah - 1],
+              list[_ayah - 1],
+              key: VerseSheet.tafsirTextKey,
               textDirection: TextDirection.rtl,
               textAlign: TextAlign.justify,
               style: context.texts.bodyLarge?.copyWith(height: 1.9),
             );
           },
         ),
+        const SizedBox(height: AppSpacing.md),
+        Row(
+          children: [
+            Expanded(
+              child: OutlinedButton(
+                key: VerseSheet.previousKey,
+                onPressed: _ayah > 1 ? () => _goTo(_ayah - 1) : null,
+                child: Text(l10n.previousVerse),
+              ),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(
+              child: FilledButton.tonal(
+                key: VerseSheet.nextKey,
+                onPressed: _verseCount == 0 || _ayah < _verseCount
+                    ? () => _goTo(_ayah + 1)
+                    : null,
+                child: Text(l10n.nextVerse),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.xl),
+        _SectionTitle(l10n.translationTitle, subtitle: l10n.translationSource),
+        FutureBuilder<List<String>>(
+          future: _translation,
+          builder: (context, snap) {
+            final list = snap.data;
+            if (list == null || _ayah > list.length) {
+              return const _Loading();
+            }
+            return Text(
+              list[_ayah - 1],
+              textDirection: TextDirection.ltr,
+              style: context.texts.bodyLarge?.copyWith(height: 1.6),
+            );
+          },
+        ),
+        const SizedBox(height: AppSpacing.xl),
+        VerseNoteSection(
+          key: ValueKey(_ref),
+          verse: _ref,
+          title: _SectionTitle(l10n.myNotesSection),
+        ),
       ],
     );
   }
 }
 
+/// Five ways to act on the verse, in one row of round buttons so the tafsir
+/// below starts high on the sheet.
 class _Actions extends StatelessWidget {
   const _Actions({
     required this.onPlay,
@@ -280,37 +357,75 @@ class _Actions extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return Wrap(
-      alignment: WrapAlignment.center,
-      spacing: AppSpacing.sm,
-      runSpacing: AppSpacing.sm,
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        FilledButton.icon(
+        _Action(
+          icon: Icons.play_arrow,
+          label: l10n.playFromHere,
           onPressed: onPlay,
-          icon: const Icon(Icons.play_arrow),
-          label: Text(l10n.playFromHere),
+          filled: true,
         ),
-        OutlinedButton.icon(
+        _Action(
+          icon: isBookmarked ? Icons.bookmark : Icons.bookmark_border,
+          label: isBookmarked ? l10n.removeBookmark : l10n.addBookmark,
           onPressed: onBookmark,
-          icon: Icon(isBookmarked ? Icons.bookmark : Icons.bookmark_border),
-          label: Text(isBookmarked ? l10n.removeBookmark : l10n.addBookmark),
         ),
-        OutlinedButton.icon(
-          onPressed: onCopy,
-          icon: const Icon(Icons.copy),
-          label: Text(l10n.copyVerse),
-        ),
-        OutlinedButton.icon(
+        _Action(icon: Icons.copy, label: l10n.copyVerse, onPressed: onCopy),
+        _Action(
+          icon: Icons.share_outlined,
+          label: l10n.shareVerse,
           onPressed: onShare,
-          icon: const Icon(Icons.share_outlined),
-          label: Text(l10n.shareVerse),
         ),
-        OutlinedButton.icon(
+        _Action(
+          icon: Icons.image_outlined,
+          label: l10n.shareAsImage,
           onPressed: onShareImage,
-          icon: const Icon(Icons.image_outlined),
-          label: Text(l10n.shareAsImage),
         ),
       ],
+    );
+  }
+}
+
+class _Action extends StatelessWidget {
+  const _Action({
+    required this.icon,
+    required this.label,
+    required this.onPressed,
+    this.filled = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onPressed;
+  final bool filled;
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: Column(
+        children: [
+          filled
+              ? IconButton.filled(
+                  onPressed: onPressed,
+                  icon: Icon(icon),
+                  tooltip: label,
+                )
+              : IconButton.filledTonal(
+                  onPressed: onPressed,
+                  icon: Icon(icon),
+                  tooltip: label,
+                ),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            label,
+            textAlign: TextAlign.center,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: context.texts.labelMedium,
+          ),
+        ],
+      ),
     );
   }
 }
