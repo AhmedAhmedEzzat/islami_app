@@ -73,6 +73,8 @@ class SettingsCubit extends Cubit<SettingsState> {
         dhikrHours: LocalStorageServices.getInt(PrefsKeys.dhikrHours) ??
             SettingsState.defaultDhikrHours,
         dailyHadith: LocalStorageServices.getBool(PrefsKeys.dailyHadith) ?? true,
+        dailyReminderLimit: LocalStorageServices.getInt(PrefsKeys.dailyReminderLimit) ?? 0,
+        remindersPausedOn: _decodeDay(LocalStorageServices.getString(PrefsKeys.remindersPausedOn)),
       ),
     );
   }
@@ -233,6 +235,34 @@ class SettingsCubit extends Cubit<SettingsState> {
     } catch (_) {
       return null;
     }
+  }
+
+  static DateTime? _decodeDay(String? raw) {
+    if (raw == null || raw.isEmpty) return null;
+    final parts = raw.split('-').map(int.tryParse).toList();
+    if (parts.length != 3 || parts.contains(null)) return null;
+    return DateTime(parts[0]!, parts[1]!, parts[2]!);
+  }
+
+  static String _encodeDay(DateTime d) =>
+      '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+  Future<void> setDailyReminderLimit(int limit) async {
+    emit(state.copyWith(dailyReminderLimit: limit));
+    await LocalStorageServices.setInt(PrefsKeys.dailyReminderLimit, limit);
+  }
+
+  /// Quiets the optional reminders for the rest of [now]'s day.
+  Future<void> pauseRemindersToday([DateTime? now]) async {
+    final n = now ?? DateTime.now();
+    final day = DateTime(n.year, n.month, n.day);
+    emit(state.copyWith(remindersPausedOn: day));
+    await LocalStorageServices.setString(PrefsKeys.remindersPausedOn, _encodeDay(day));
+  }
+
+  Future<void> resumeReminders() async {
+    emit(state.copyWith(clearRemindersPause: true));
+    await LocalStorageServices.setString(PrefsKeys.remindersPausedOn, '');
   }
 
   Future<void> setDhikrHours(int hours) async {

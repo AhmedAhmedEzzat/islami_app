@@ -31,6 +31,9 @@ class MainActivity : FlutterActivity() {
         // and whether there is a compass at all.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "sakina/compass")
             .setMethodCallHandler(Compass(applicationContext))
+        // Whether battery saving may stop the adhan, and the screen to allow it.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "sakina/battery")
+            .setMethodCallHandler(BatteryCheck(applicationContext))
     }
 
     @Deprecated("Deprecated in Java")

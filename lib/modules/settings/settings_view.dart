@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../core/services/battery_check.dart';
 import '../../core/services/islamic_calendar.dart';
 
 import '../../core/constants/reciters.dart';
@@ -538,6 +539,11 @@ class SettingsView extends StatelessWidget {
             onPressed: () => PrayerNotificationService.requestPermissions(),
             child: Text(l10n.adhanHelpGrant),
           ),
+          if (BatteryCheck.supported)
+            TextButton(
+              onPressed: BatteryCheck.openSettings,
+              child: Text(l10n.adhanHelpBatteryOpen),
+            ),
           FilledButton(onPressed: () => Navigator.pop(context), child: Text(l10n.ok)),
         ],
       ),

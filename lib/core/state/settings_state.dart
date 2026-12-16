@@ -40,6 +40,8 @@ class SettingsState {
     this.customFajrAdhan,
     this.dhikrHours = defaultDhikrHours,
     this.dailyHadith = true,
+    this.dailyReminderLimit = 0,
+    this.remindersPausedOn,
   });
 
   final ThemeMode themeMode;
@@ -121,6 +123,21 @@ class SettingsState {
   /// it off, because only a missing preference falls back to this.
   static const int defaultDhikrHours = 3;
 
+  /// At most this many optional reminders a day (adhkar, khatma, hadith,
+  /// sunnah prayers, dhikr); 0 is no limit. The adhan and fasting alerts are
+  /// never counted. No limit by default, so the three-hourly dhikr stays.
+  final int dailyReminderLimit;
+
+  /// The day the optional reminders were paused, or null. Only that calendar
+  /// day is quiet; they come back by themselves the next morning.
+  final DateTime? remindersPausedOn;
+
+  /// Whether [remindersPausedOn] is [now]'s day.
+  bool remindersPausedToday(DateTime now) {
+    final p = remindersPausedOn;
+    return p != null && p.year == now.year && p.month == now.month && p.day == now.day;
+  }
+
   /// The hadith of the day as a notification late each morning. Posts only
   /// while [prayerNotifications] is on.
   final bool dailyHadith;
@@ -190,6 +207,9 @@ class SettingsState {
     CustomSound? customFajrAdhan,
     int? dhikrHours,
     bool? dailyHadith,
+    int? dailyReminderLimit,
+    DateTime? remindersPausedOn,
+    bool clearRemindersPause = false,
     // Distinguishes "leave unchanged" from "back to the system language".
     bool clearLocale = false,
     bool clearCustomAdhan = false,
@@ -223,6 +243,8 @@ class SettingsState {
       customFajrAdhan: clearCustomFajrAdhan ? null : (customFajrAdhan ?? this.customFajrAdhan),
       dhikrHours: dhikrHours ?? this.dhikrHours,
       dailyHadith: dailyHadith ?? this.dailyHadith,
+      dailyReminderLimit: dailyReminderLimit ?? this.dailyReminderLimit,
+      remindersPausedOn: clearRemindersPause ? null : (remindersPausedOn ?? this.remindersPausedOn),
     );
   }
 
@@ -255,7 +277,9 @@ class SettingsState {
         other.customAdhan == customAdhan &&
         other.customFajrAdhan == customFajrAdhan &&
         other.dhikrHours == dhikrHours &&
-        other.dailyHadith == dailyHadith;
+        other.dailyHadith == dailyHadith &&
+        other.dailyReminderLimit == dailyReminderLimit &&
+        other.remindersPausedOn == remindersPausedOn;
   }
 
   @override
@@ -287,5 +311,7 @@ class SettingsState {
     customFajrAdhan,
     dhikrHours,
     dailyHadith,
+    dailyReminderLimit,
+    remindersPausedOn,
   ]);
 }

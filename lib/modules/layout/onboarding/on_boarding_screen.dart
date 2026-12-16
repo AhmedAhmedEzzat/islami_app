@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/constants/prefs_keys.dart';
+import '../../../core/services/battery_check.dart';
 import '../../../core/services/notification_refresh.dart';
 import '../../../core/services/prayer_times_service.dart';
 import '../../../core/services/shared_prefs_helper.dart';
@@ -198,9 +199,49 @@ class _SetupPage extends StatefulWidget {
   State<_SetupPage> createState() => _SetupPageState();
 }
 
-class _SetupPageState extends State<_SetupPage> {
+class _SetupPageState extends State<_SetupPage> with WidgetsBindingObserver {
   bool _locating = false;
   PrayerLocation _location = PrayerTimesService.currentLocation();
+  BatteryStatus? _battery;
+  bool _batteryOpened = LocalStorageServices.getBool(PrefsKeys.setupBatteryOpened) ?? false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _checkBattery();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  // Coming back from the battery screen, see whether it took.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _checkBattery();
+  }
+
+  /// Shown once the phone turned out to need it, and kept, ticked, after.
+  bool _showBattery = false;
+  bool get _batteryDone => _batteryOpened || (_battery?.exempt ?? false);
+
+  Future<void> _checkBattery() async {
+    final status = await BatteryCheck.status();
+    if (!mounted) return;
+    setState(() {
+      _battery = status;
+      if (status != null && status.needsHelp) _showBattery = true;
+    });
+  }
+
+  Future<void> _openBattery() async {
+    await BatteryCheck.openSettings();
+    await LocalStorageServices.setBool(PrefsKeys.setupBatteryOpened, true);
+    if (mounted) setState(() => _batteryOpened = true);
+  }
 
   Future<void> _locate() async {
     setState(() => _locating = true);
@@ -277,6 +318,19 @@ class _SetupPageState extends State<_SetupPage> {
             action: l10n.setupAdhanAction,
             onPressed: () => turnOnPrayerNotifications(context),
           ),
+          // Only on phones known to stop apps in the background that still
+          // do so for Sakina; ticked once their screen has been opened.
+          if (_showBattery) ...[
+            const SizedBox(height: AppSpacing.md),
+            _SetupStep(
+              icon: Icons.battery_saver_outlined,
+              title: l10n.setupBatteryTitle,
+              body: _batteryDone ? l10n.setupBatteryDone : l10n.setupBatteryBody,
+              done: _batteryDone,
+              action: l10n.setupBatteryAction,
+              onPressed: _openBattery,
+            ),
+          ],
           const SizedBox(height: AppSpacing.lg),
           Text(
             l10n.setupLater,

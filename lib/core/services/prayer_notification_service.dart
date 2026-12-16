@@ -357,9 +357,15 @@ abstract final class PrayerNotificationService {
     Set<SunnahAlert> sunnah = const {},
     int dhikrHours = 0,
     bool dailyHadith = false,
+    int dailyLimit = 0,
+    DateTime? pausedDay,
   }) {
     final result = <ScheduledAlert>[];
     final today = DateTime(now.year, now.month, now.day);
+    // The whole of today is planned first, so the daily limit picks the same
+    // reminders whatever the hour the schedule is rebuilt; what has already
+    // passed is dropped at the end.
+    final from = today.subtract(const Duration(microseconds: 1));
 
     for (var day = 0; day < daysAhead; day++) {
       // By calendar date, not 24-hour steps, which a 23- or 25-hour day (a
@@ -375,13 +381,12 @@ abstract final class PrayerNotificationService {
         if (!prayers.contains(prayer)) continue;
         final time = times.entry(prayer).time;
 
-        // Nothing in the past: Android fires those immediately.
-        if (time.isAfter(now)) {
+        if (time.isAfter(from)) {
           result.add(ScheduledAlert(_idBase + day * 10 + p, AlertKind.prayer, prayer, time));
         }
         if (reminderMinutes > 0) {
           final early = time.subtract(Duration(minutes: reminderMinutes));
-          if (early.isAfter(now)) {
+          if (early.isAfter(from)) {
             result.add(
               ScheduledAlert(_reminderBase + day * 10 + p, AlertKind.reminder, prayer, early),
             );
@@ -391,7 +396,7 @@ abstract final class PrayerNotificationService {
 
       if (fridayKahf && date.weekday == DateTime.friday) {
         final morning = DateTime(date.year, date.month, date.day, 10);
-        if (morning.isAfter(now)) {
+        if (morning.isAfter(from)) {
           result.add(ScheduledAlert(_kahfBase + day, AlertKind.kahf, null, morning));
         }
       }
@@ -399,7 +404,7 @@ abstract final class PrayerNotificationService {
       final eveKind = _fastTomorrow(date, fasting, hijriOffset);
       if (eveKind != null) {
         final evening = DateTime(date.year, date.month, date.day, eveningHour);
-        if (evening.isAfter(now)) {
+        if (evening.isAfter(from)) {
           result.add(ScheduledAlert(_fastingBase + day * 10, eveKind, null, evening));
         }
       }
@@ -410,14 +415,14 @@ abstract final class PrayerNotificationService {
           (1, PrayerName.asr, AlertKind.eveningAdhkar),
         ]) {
           final time = times.entry(prayer).time.add(adhkarAfterPrayer);
-          if (time.isAfter(now)) {
+          if (time.isAfter(from)) {
             result.add(ScheduledAlert(_adhkarBase + day * 10 + slot, kind, null, time));
           }
         }
       }
 
       void addSunnah(int slot, AlertKind kind, DateTime time) {
-        if (time.isAfter(now)) result.add(ScheduledAlert(_sunnahBase + day * 10 + slot, kind, null, time));
+        if (time.isAfter(from)) result.add(ScheduledAlert(_sunnahBase + day * 10 + slot, kind, null, time));
       }
       if (sunnah.contains(SunnahAlert.duha)) {
         final sunrise = times.entry(PrayerName.sunrise).time;
@@ -447,7 +452,7 @@ abstract final class PrayerNotificationService {
         var time = times.entry(PrayerName.sunrise).time.add(dhikrAfterSunrise);
         for (var slot = 0; slot < _dhikrSlots && time.isBefore(isha); slot++) {
           final clear = prayerTimes.every((p) => p.difference(time).abs() >= dhikrClearOfPrayer);
-          if (clear && time.isAfter(now)) {
+          if (clear && time.isAfter(from)) {
             result.add(ScheduledAlert(_dhikrBase + day * _dhikrSlots + slot, AlertKind.dhikr, null, time));
           }
           time = time.add(Duration(hours: dhikrHours));
@@ -456,14 +461,14 @@ abstract final class PrayerNotificationService {
 
       if (dailyHadith) {
         final time = DateTime(date.year, date.month, date.day, dailyHadithHour);
-        if (time.isAfter(now)) {
+        if (time.isAfter(from)) {
           result.add(ScheduledAlert(_hadithBase + day, AlertKind.dailyHadith, null, time));
         }
       }
 
       if (khatma) {
         final time = times.entry(PrayerName.isha).time.add(khatmaAfterIsha);
-        if (time.isAfter(now)) {
+        if (time.isAfter(from)) {
           result.add(ScheduledAlert(_khatmaBase + day, AlertKind.khatma, null, time));
         }
       }
@@ -472,18 +477,93 @@ abstract final class PrayerNotificationService {
           IslamicCalendar.ramadanDay(date, offset: hijriOffset) != null) {
         final suhoor = times.entry(PrayerName.fajr).time.subtract(imsakBeforeFajr + suhoorBeforeImsak);
         final iftar = times.entry(PrayerName.maghrib).time;
-        if (suhoor.isAfter(now)) {
+        if (suhoor.isAfter(from)) {
           result.add(ScheduledAlert(_fastingBase + day * 10 + 1, AlertKind.suhoor, null, suhoor));
         }
-        if (iftar.isAfter(now)) {
+        if (iftar.isAfter(from)) {
           result.add(ScheduledAlert(_fastingBase + day * 10 + 2, AlertKind.iftar, null, iftar));
         }
       }
     }
 
     result.sort((a, b) => a.time.compareTo(b.time));
-    return result;
+    final kept = withinBudget(result, dailyLimit: dailyLimit, pausedDay: pausedDay);
+    // Nothing in the past: Android fires those immediately.
+    return [for (final a in kept) if (a.time.isAfter(now)) a];
   }
+
+  /// The reminders that can be paused for a day or capped. The adhan, the
+  /// heads-up before it and the fasting alerts are never touched.
+  static const Set<AlertKind> optionalKinds = {
+    AlertKind.jumuah,
+    AlertKind.kahf,
+    AlertKind.morningAdhkar,
+    AlertKind.eveningAdhkar,
+    AlertKind.khatma,
+    AlertKind.dailyHadith,
+    AlertKind.duha,
+    AlertKind.qiyam,
+    AlertKind.dhikr,
+  };
+
+  /// Which optional reminders a day keeps when there are more than the
+  /// limit: the weekly ones first, the frequent dhikr last.
+  static const List<AlertKind> _keepFirst = [
+    AlertKind.jumuah,
+    AlertKind.kahf,
+    AlertKind.morningAdhkar,
+    AlertKind.eveningAdhkar,
+    AlertKind.khatma,
+    AlertKind.dailyHadith,
+    AlertKind.duha,
+    AlertKind.qiyam,
+    AlertKind.dhikr,
+  ];
+
+  /// The choices for the daily limit; 0 is no limit.
+  static const List<int> dailyLimitChoices = [0, 3, 5, 8];
+
+  /// [alerts] with no optional reminder on [pausedDay], and at most
+  /// [dailyLimit] of them on any other day (0: no limit). Keeps time order.
+  static List<ScheduledAlert> withinBudget(
+    List<ScheduledAlert> alerts, {
+    int dailyLimit = 0,
+    DateTime? pausedDay,
+  }) {
+    if (dailyLimit <= 0 && pausedDay == null) return alerts;
+    DateTime dayOf(DateTime t) => DateTime(t.year, t.month, t.day);
+    final paused = pausedDay == null ? null : dayOf(pausedDay);
+    final byDay = <DateTime, List<ScheduledAlert>>{};
+    for (final a in alerts) {
+      if (optionalKinds.contains(a.kind)) byDay.putIfAbsent(dayOf(a.time), () => []).add(a);
+    }
+    final dropped = <int>{};
+    byDay.forEach((day, list) {
+      if (day == paused) {
+        dropped.addAll(list.map((a) => a.id));
+        return;
+      }
+      if (dailyLimit <= 0 || list.length <= dailyLimit) return;
+      final ranked = [...list]
+        ..sort((a, b) {
+          final byKind = _keepFirst.indexOf(a.kind).compareTo(_keepFirst.indexOf(b.kind));
+          return byKind != 0 ? byKind : a.time.compareTo(b.time);
+        });
+      dropped.addAll(ranked.skip(dailyLimit).map((a) => a.id));
+    });
+    return [for (final a in alerts) if (!dropped.contains(a.id)) a];
+  }
+
+  /// How many optional reminders fall on [day] in [alerts].
+  static int optionalOn(List<ScheduledAlert> alerts, DateTime day) => alerts
+      .where(
+        (a) =>
+            optionalKinds.contains(a.kind) &&
+            a.time.year == day.year &&
+            a.time.month == day.month &&
+            a.time.day == day.day,
+      )
+      .length;
 
   /// When the last third of the night after [maghrib] begins: the night runs
   /// from Maghrib to the next Fajr.
@@ -577,6 +657,8 @@ abstract final class PrayerNotificationService {
     Set<SunnahAlert> sunnah = const {},
     int dhikrHours = 0,
     bool dailyHadith = false,
+    int dailyLimit = 0,
+    DateTime? pausedDay,
     bool Function()? superseded,
   }) async {
     if (kIsWeb) return;
@@ -608,6 +690,8 @@ abstract final class PrayerNotificationService {
       sunnah: sunnah,
       dhikrHours: dhikrHours,
       dailyHadith: dailyHadith,
+      dailyLimit: dailyLimit,
+      pausedDay: pausedDay,
     );
     // Each day's notification carries that day's hadith, the one Home shows.
     final ahadeth = dailyHadith ? await HadethService.loadAll() : const <HadethDataModel>[];

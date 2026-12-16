@@ -34,6 +34,13 @@ abstract final class PrefsKeys {
   static const String customFajrAdhan = 'settings.customFajrAdhan';
   static const String dhikrHours = 'settings.dhikrHours';
   static const String dailyHadith = 'settings.dailyHadith';
+  static const String dailyReminderLimit = 'settings.dailyReminderLimit';
+
+  /// The day, as yyyy-mm-dd, whose optional reminders were paused.
+  static const String remindersPausedOn = 'settings.remindersPausedOn';
+
+  /// Set once the battery screen was opened from setup.
+  static const String setupBatteryOpened = 'setup.batteryOpened';
 
   /// Set once the reader has put away Home's invitation to turn reminders on.
   static const String remindersCardDismissed = 'home.remindersCardDismissed';

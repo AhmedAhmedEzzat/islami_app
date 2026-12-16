@@ -21,8 +21,8 @@ class BackupFile {
 /// It is everything in storage except what belongs to this phone alone:
 /// downloaded recitations (the files are not in the backup), chosen adhan
 /// recordings (their URIs point into this phone), the last GPS fix (a city
-/// chosen by hand does come across), the home screen widget's cache and the
-/// rate-the-app counters.
+/// chosen by hand does come across), the home screen widget's cache, the
+/// rate-the-app counters, a pause of today's reminders and the battery step.
 abstract final class Backup {
   static const String app = 'sakina';
   static const int version = 1;
@@ -34,6 +34,10 @@ abstract final class Backup {
       key != PrefsKeys.lastLatitude &&
       key != PrefsKeys.lastLongitude &&
       key != PrefsKeys.lastPlaceName &&
+      // A pause is for one day on this phone, and the battery step belongs
+      // to this phone's settings.
+      key != PrefsKeys.remindersPausedOn &&
+      key != PrefsKeys.setupBatteryOpened &&
       !key.startsWith('recitation.downloads.') &&
       !key.startsWith('review.');
 
