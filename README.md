@@ -72,6 +72,14 @@ Reading a sura, a hadeth or the adhkar keeps the bottom tabs visible. A
 **now-playing bar** sits above them whenever recitation or radio is playing, so
 audio never runs where you can't see it.
 
+Recitation and radio **keep playing with the screen off or the app in the
+background**: while something plays, a media notification names the sura or
+station and has play, pause and stop buttons (also on the lock screen and
+headphones). A radio stream that drops, or that the station closes, is
+reconnected up to five times in a row, waiting a little longer each time; a
+station that has played cleanly for a minute gets five fresh tries, so a long
+session survives the phone moving between Wi-Fi and mobile data.
+
 ## Running it
 
 ```bash
@@ -296,6 +304,8 @@ built before.
 ## Permissions
 
 - **Internet**: radio, recitation and tafsir.
+- **Foreground service (media playback)** and **wake lock**: radio and
+  recitation keep playing with the screen off, with their notification.
 - **Notifications**, **exact alarms** and **boot completed**: prayer
   notifications, only if turned on. Boot and app-update receivers restore the
   schedule.

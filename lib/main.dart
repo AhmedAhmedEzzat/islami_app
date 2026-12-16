@@ -2,8 +2,10 @@ import 'package:audio_session/audio_session.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:cupertino_ui/cupertino_ui.dart' show GlobalCupertinoLocalizations;
-import 'package:flutter_localizations/flutter_localizations.dart' show GlobalWidgetsLocalizations;
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show GlobalCupertinoLocalizations;
+import 'package:flutter_localizations/flutter_localizations.dart'
+    show GlobalWidgetsLocalizations;
 import 'package:hijri/hijri_calendar.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
@@ -16,6 +18,7 @@ import 'core/widgets/app_restart.dart';
 import 'core/state/quran_player_cubit.dart';
 import 'core/state/radio_cubit.dart';
 import 'core/services/azkar_favourites.dart';
+import 'core/services/background_audio.dart';
 import 'core/services/khatma.dart';
 import 'core/services/notification_refresh.dart';
 import 'core/services/prayer_notification_service.dart';
@@ -56,6 +59,9 @@ Future<void> main() async {
   } catch (e) {
     debugPrint('Audio session not configured: $e');
   }
+  // Keeps the radio and recitation going with the screen off or the app in
+  // the background, with a notification to pause or stop them.
+  await BackgroundAudio.init();
   // Top up the rolling schedule on every launch. Not awaited: it must not hold
   // up the first frame.
   _reschedule(settings.state);
@@ -114,6 +120,14 @@ class SakinaApp extends StatelessWidget {
             // Mutual exclusion both ways: the player already stops the radio,
             // and this stops the player when a station starts.
             radio.onBeforePlay = player.stop;
+            BackgroundAudio.connect(
+              quran: player,
+              radio: radio,
+              arabic: () =>
+                  (settings.state.locale?.languageCode ??
+                      (BackgroundAudio.phoneIsArabic ? 'ar' : 'en')) ==
+                  'ar',
+            );
             return player;
           },
           lazy: false,

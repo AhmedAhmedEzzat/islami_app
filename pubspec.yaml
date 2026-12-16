@@ -46,6 +46,9 @@ dependencies:
   flutter_bloc: ^9.1.1
   share_plus: ^13.3.0
   audio_session: ^0.2.4
+  # Keeps the radio and recitation playing with the screen off or the app in
+  # the background, through a media notification.
+  audio_service: ^0.18.19
   flutter_local_notifications: ^22.3.1
   timezone: ^0.11.1
   flutter_timezone: ^5.1.0
