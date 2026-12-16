@@ -7,6 +7,8 @@ import 'package:sakina/core/state/bookmarks_cubit.dart';
 import 'package:sakina/core/state/verse_notes_cubit.dart';
 import 'package:sakina/core/state/quran_player_cubit.dart';
 import 'package:sakina/core/state/radio_cubit.dart';
+import 'package:sakina/core/state/radio_state.dart';
+import 'package:sakina/models/radio_channel.dart';
 import 'package:sakina/core/state/settings_cubit.dart';
 import 'package:sakina/core/theme/app_theme.dart';
 import 'package:sakina/l10n/gen/app_localizations.dart';
@@ -202,5 +204,51 @@ void main() {
     expect(_selectedTab(tester), AppTab.quran);
     expect(find.byType(QuranDetailsView), findsOneWidget);
     expect(find.text('Al-Baqarah'), findsWidgets);
+  });
+
+  group('while a mushaf page is open', () {
+    tearDown(() {
+      FocusMode.on.value = false;
+      FocusMode.immersive.value = false;
+    });
+
+    testWidgets('the tabs step aside on the Quran tab only', (tester) async {
+      await tester.pumpWidget(_app());
+      await _settle(tester);
+      await tester.tap(_tab('Quran'));
+      await _settle(tester);
+
+      FocusMode.on.value = true;
+      await _settle(tester);
+      expect(_tabBar, findsNothing);
+
+      // A notification opens another tab while the reader stays open there.
+      tester
+          .widget<LayoutScope>(find.byType(LayoutScope))
+          .selectTab(AppTab.prayer);
+      await _settle(tester);
+      expect(_tabBar, findsOneWidget);
+    });
+
+    testWidgets('the radio keeps its controls, except full screen', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_app());
+      await _settle(tester);
+      await tester.tap(_tab('Quran'));
+      await _settle(tester);
+      final radio = tester.element(find.byType(LayoutView)).read<RadioCubit>();
+      // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
+      radio.emit(const RadioState(currentIndex: 0, isPlaying: true));
+      FocusMode.on.value = true;
+      await _settle(tester);
+
+      expect(_tabBar, findsNothing);
+      expect(find.text(RadioChannel.channels[0].name), findsOneWidget);
+
+      FocusMode.immersive.value = true;
+      await _settle(tester);
+      expect(find.text(RadioChannel.channels[0].name), findsNothing);
+    });
   });
 }

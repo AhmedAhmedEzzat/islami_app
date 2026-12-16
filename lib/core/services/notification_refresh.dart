@@ -77,7 +77,16 @@ abstract final class NotificationRefresh {
     if (!muezzin.isCustom) return muezzin;
     if (!await AdhanSounds.exists(muezzin.uri!)) return Muezzins.standard;
     final fajr = muezzin.fajrUri;
-    if (fajr != null && !await AdhanSounds.exists(fajr)) return Muezzins.custom(state.customAdhan!);
+    if (fajr != null && !await AdhanSounds.exists(fajr)) {
+      return Muezzin(
+        id: muezzin.id,
+        nameEn: muezzin.nameEn,
+        nameAr: muezzin.nameAr,
+        sound: muezzin.sound,
+        uri: muezzin.uri,
+        downloaded: muezzin.downloaded,
+      );
+    }
     return muezzin;
   }
 

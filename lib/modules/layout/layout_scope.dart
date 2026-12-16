@@ -34,8 +34,10 @@ class LayoutScope extends InheritedWidget {
   bool updateShouldNotify(LayoutScope old) => false;
 }
 
-/// Distraction-free reading: while on, the layout hides the bottom tabs and
-/// the now-playing bar. The mushaf turns it on and off with a tap.
+/// Reading the mushaf: while [on], and the Quran tab is the one on screen,
+/// the layout hides the bottom tabs, keeping only the radio's now-playing
+/// bar. While [immersive] too, the page reads full screen with nothing else.
 abstract final class FocusMode {
   static final ValueNotifier<bool> on = ValueNotifier(false);
+  static final ValueNotifier<bool> immersive = ValueNotifier(false);
 }

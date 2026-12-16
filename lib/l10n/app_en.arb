@@ -501,7 +501,7 @@
   "greetingAfternoon": "Good afternoon",
   "remindersCardTitle": "Never miss a prayer",
   "remindersCardBody": "Turn on reminders for the adhan, the morning and evening adhkar and a hadith every day at 11:00.",
-  "remindersCardAction": "Turn on",
+  "remindersCardAction": "Set up reminders",
   "remindersCardLater": "Not now",
   "assalamu": "Assalamu alaikum",
   "verseOfTheDay": "Verse of the day",
@@ -700,7 +700,7 @@
   "adhanHelpGrant": "Check permissions",
   "ok": "OK",
   "focusHint": "Tip: tap the page to read full screen, and touch and hold a verse to read its tafsir",
-  "mushafTextSizeHint": "At 100% each page fills the screen line for line, as printed. A larger size keeps the page's words and scrolls.",
+  "mushafTextSizeHint": "Pinch the page with two fingers to make the text larger or smaller.",
   "listenTitle": "Listen and download",
   "offlineTafsir": "Offline tafsir",
   "offlineTafsirSaved": "Al-Muyassar and Al-Jalalayn: {saved} of {total} suras saved",
@@ -1460,5 +1460,64 @@
   "settingsBatterySubtitle": "Let Sakina run in the background so the adhan is not stopped by battery saving.",
   "adhanPreviewPlay": "Listen",
   "adhanPreviewStop": "Stop",
-  "adhanPreviewFailed": "This recording could not be played."
+  "adhanPreviewFailed": "This recording could not be played.",
+  "readingSettings": "Reading settings",
+  "readingSheetTitle": "Reading",
+  "paperColour": "Paper colour",
+  "paperCream": "Cream",
+  "paperAutoShort": "Auto",
+  "paperSepiaShort": "Sepia",
+  "pageBrightness": "Page brightness",
+  "nightAfterIsha": "Night paper after Isha",
+  "nightAfterIshaHint": "The page turns dark from Isha until Fajr, by your prayer times.",
+  "sharePage": "Share this page",
+  "tafsirButton": "Tafsir",
+  "tafsirButtonTooltip": "Tafsir of the verses on this page",
+  "readerGuideTitle": "How to read the tafsir",
+  "readerGuideHold": "Touch and hold any verse to read its tafsir, translation and more.",
+  "readerGuideButton": "Or press Tafsir at the top to read the verses on this page, one after another.",
+  "readerGuideTap": "Tap the page to hide the bars and read full screen. Tap again to bring them back.",
+  "readerGuideTry": "Try it now",
+  "readerGuideDone": "Got it",
+  "readerGuideMenu": "How to read the tafsir",
+  "moreVoicesTitle": "More voices to download",
+  "moreVoicesIntro": "Each voice downloads when you pick it, so the app stays small. Press play to hear it first.",
+  "voiceDownload": "Download",
+  "voiceSizeMb": "{size} MB",
+  "@voiceSizeMb": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "voiceHasFajr": "Own Fajr adhan",
+  "voiceRemove": "Remove download",
+  "voiceDownloading": "Downloading…",
+  "voiceDownloadFailed": "The voice didn't download. Check your connection and try again.",
+  "voiceNeedsAndroid10": "Downloading voices needs Android 10 or later.",
+  "voiceCredit": "{author} · {licence}",
+  "@voiceCredit": {
+    "placeholders": {
+      "author": {
+        "type": "String"
+      },
+      "licence": {
+        "type": "String"
+      }
+    }
+  },
+  "remindersGuideSetting": "How reminders work",
+  "remindersGuideSubtitle": "See a sample and choose which reminders you get",
+  "radioNowPlaying": "Now playing",
+  "textPageMarker": "Page {page}",
+  "@textPageMarker": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      }
+    }
+  },
+  "textTafsirSetting": "Tafsir under each verse",
+  "textTafsirHint": "A short explanation under every verse, from the tafsir you last picked"
 }

@@ -8,6 +8,7 @@ import '../../core/services/adhan_preview.dart';
 import '../../core/services/adhan_sounds.dart';
 import '../../core/services/notification_refresh.dart';
 import '../../core/services/prayer_notification_service.dart';
+import '../../core/services/voice_downloads.dart';
 import '../../core/state/settings_cubit.dart';
 import '../../core/state/settings_state.dart';
 import '../../core/theme/app_colors.dart';
@@ -83,6 +84,20 @@ class _MuezzinViewState extends State<MuezzinView> {
     }
   }
 
+  Future<void> _download(DownloadableVoice voice) async {
+    final cubit = context.read<SettingsCubit>();
+    final messenger = ScaffoldMessenger.of(context);
+    final failed = context.l10n.voiceDownloadFailed;
+    await AdhanPreview.stop();
+    try {
+      final saved = await VoiceDownloads.download(voice);
+      await cubit.setDownloadedVoice(voice.id, saved);
+    } catch (e) {
+      debugPrint('Voice not downloaded: $e');
+      messenger.showSnackBar(SnackBar(content: Text(failed)));
+    }
+  }
+
   Future<void> _test(SettingsState state) async {
     final muezzin = await NotificationRefresh.playableMuezzin(state);
     if (!mounted) return;
@@ -127,6 +142,37 @@ class _MuezzinViewState extends State<MuezzinView> {
                           )
                         : null,
                   ),
+                if (AdhanSounds.supported) ...[
+                  _Header(l10n.moreVoicesTitle),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.sm),
+                    child: Text(
+                      l10n.moreVoicesIntro,
+                      style: context.texts.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+                    ),
+                  ),
+                  FutureBuilder<bool>(
+                    future: _canPickFile,
+                    builder: (context, snap) => Column(
+                      children: [
+                        if (snap.data == false)
+                          Padding(
+                            padding: AppSpacing.pageH,
+                            child: Text(l10n.voiceNeedsAndroid10, style: context.texts.bodySmall),
+                          ),
+                        for (final v in Muezzins.downloads)
+                          _VoiceRow(
+                            voice: v,
+                            saved: state.downloadedVoices[v.id],
+                            canDownload: snap.data ?? false,
+                            onPreview: (key, uri) => _preview(key, uri),
+                            onDownload: () => _download(v),
+                            onRemove: () => cubit.setDownloadedVoice(v.id, null),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
                 _Header(l10n.customAdhanTitle),
                 if (!AdhanSounds.supported)
                   Padding(
@@ -258,4 +304,98 @@ class _SoundActions extends StatelessWidget {
       IconButton(tooltip: context.l10n.removeRecording, icon: const Icon(Icons.delete_outline), onPressed: onRemove),
     ],
   );
+}
+
+/// A voice from [Muezzins.downloads]: its name, who made it and its licence,
+/// a play button to hear it first, and Download, or a choice once it is
+/// on the phone.
+class _VoiceRow extends StatelessWidget {
+  const _VoiceRow({
+    required this.voice,
+    required this.saved,
+    required this.canDownload,
+    required this.onPreview,
+    required this.onDownload,
+    required this.onRemove,
+  });
+
+  final DownloadableVoice voice;
+  final SavedVoice? saved;
+  final bool canDownload;
+  final void Function(String key, Uri uri) onPreview;
+  final VoidCallback onDownload;
+  final VoidCallback onRemove;
+
+  static Key downloadKey(String id) => Key('voice-download-$id');
+  static Key removeKey(String id) => Key('voice-remove-$id');
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final saved = this.saved;
+    final name = context.isArabic ? voice.nameAr : voice.nameEn;
+    final credit = l10n.voiceCredit(voice.author, voice.licence);
+    final details = [
+      credit,
+      if (voice.fajrUrl != null) l10n.voiceHasFajr,
+      if (saved == null) l10n.voiceSizeMb((voice.totalBytes / 1000000).toStringAsFixed(1)),
+    ].join(' · ');
+    final previewKey = 'voice-${voice.id}';
+    final play = _PlayButton(
+      previewKey: previewKey,
+      onPressed: () => onPreview(previewKey, Uri.parse(saved?.uri ?? voice.url)),
+    );
+    if (saved != null) {
+      return RadioListTile<String>(
+        value: voice.id,
+        title: Text(name),
+        subtitle: Text(details),
+        secondary: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            play,
+            IconButton(
+              key: removeKey(voice.id),
+              tooltip: l10n.voiceRemove,
+              icon: const Icon(Icons.delete_outline),
+              onPressed: onRemove,
+            ),
+          ],
+        ),
+      );
+    }
+    return ValueListenableBuilder<Map<String, double>>(
+      valueListenable: VoiceDownloads.progress,
+      builder: (context, progress, _) {
+        final p = progress[voice.id];
+        return ListTile(
+          contentPadding: const EdgeInsetsDirectional.only(start: AppSpacing.lg, end: AppSpacing.sm),
+          title: Text(name),
+          subtitle: p == null
+              ? Text(details)
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(l10n.voiceDownloading),
+                    const SizedBox(height: AppSpacing.xs),
+                    LinearProgressIndicator(value: p),
+                  ],
+                ),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              play,
+              if (p == null)
+                IconButton.filledTonal(
+                  key: downloadKey(voice.id),
+                  tooltip: l10n.voiceDownload,
+                  icon: const Icon(Icons.download_outlined),
+                  onPressed: canDownload ? onDownload : null,
+                ),
+            ],
+          ),
+        );
+      },
+    );
+  }
 }

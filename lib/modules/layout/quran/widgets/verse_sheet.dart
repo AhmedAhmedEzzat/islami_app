@@ -7,6 +7,7 @@ import '../../../../core/constants/prefs_keys.dart';
 import '../../../../core/services/quran_meta.dart';
 import '../../../../core/services/quran_service.dart';
 import '../../../../core/services/shared_prefs_helper.dart';
+import '../../../../core/services/reader_prefs.dart';
 import '../../../../core/services/tafsir_service.dart';
 import '../../../../core/state/bookmarks_cubit.dart';
 import '../../../../core/state/quran_player_cubit.dart';
@@ -67,12 +68,21 @@ class VerseSheet extends StatefulWidget {
     );
   }
 
+  /// The tafsir last picked here, which the text view shows too.
+  static Tafsir savedTafsir() {
+    final saved = LocalStorageServices.getString(PrefsKeys.lastTafsir);
+    return Tafsir.values.firstWhere(
+      (t) => t.name == saved,
+      orElse: () => Tafsir.muyassar,
+    );
+  }
+
   @override
   State<VerseSheet> createState() => _VerseSheetState();
 }
 
 class _VerseSheetState extends State<VerseSheet> {
-  late Tafsir _tafsir = _savedTafsir();
+  late Tafsir _tafsir = VerseSheet.savedTafsir();
   late Future<List<String>?> _tafsirFuture;
   late Future<List<String>> _translation;
 
@@ -91,13 +101,6 @@ class _VerseSheetState extends State<VerseSheet> {
   VerseRef get _ref => VerseRef(_suraNumber, _ayah);
   int get _verseCount => int.tryParse(widget.sura.suraVersesNumber) ?? 0;
 
-  static Tafsir _savedTafsir() {
-    final saved = LocalStorageServices.getString(PrefsKeys.lastTafsir);
-    return Tafsir.values.firstWhere(
-      (t) => t.name == saved,
-      orElse: () => Tafsir.muyassar,
-    );
-  }
 
   @override
   void initState() {
@@ -108,6 +111,8 @@ class _VerseSheetState extends State<VerseSheet> {
 
   void _selectTafsir(Tafsir t) {
     LocalStorageServices.setString(PrefsKeys.lastTafsir, t.name);
+    // The text view shows the same tafsir under its verses.
+    ReaderPrefs.refresh();
     setState(() {
       _tafsir = t;
       _tafsirFuture = TafsirService.forSura(t, _suraNumber);
@@ -136,6 +141,14 @@ class _VerseSheetState extends State<VerseSheet> {
     final l10n = context.l10n;
     final meta = QuranMeta.instance;
     final isSajda = meta?.isSajda(_ref) ?? false;
+    // The size picked under Aa in the reader applies here too, so the tafsir
+    // is never smaller than the page it was opened from.
+    final scale = context
+        .select<SettingsCubit, double>((c) => c.state.quranFontScale)
+        .clamp(0.8, 2.0)
+        .toDouble();
+    final body = context.texts.bodyLarge;
+    final bodySize = (body?.fontSize ?? 16) * scale;
 
     return ListView(
       controller: widget.scrollController,
@@ -190,7 +203,7 @@ class _VerseSheetState extends State<VerseSheet> {
             textDirection: TextDirection.rtl,
             style: TextStyle(
               fontFamily: 'AmiriQuran',
-              fontSize: 22,
+              fontSize: 22 * scale,
               height: 2.0,
               color: context.sakina.verseText,
             ),
@@ -282,7 +295,7 @@ class _VerseSheetState extends State<VerseSheet> {
               key: VerseSheet.tafsirTextKey,
               textDirection: TextDirection.rtl,
               textAlign: TextAlign.justify,
-              style: context.texts.bodyLarge?.copyWith(height: 1.9),
+              style: body?.copyWith(height: 1.9, fontSize: bodySize),
             );
           },
         ),
@@ -320,7 +333,7 @@ class _VerseSheetState extends State<VerseSheet> {
             return Text(
               list[_ayah - 1],
               textDirection: TextDirection.ltr,
-              style: context.texts.bodyLarge?.copyWith(height: 1.6),
+              style: body?.copyWith(height: 1.6, fontSize: bodySize),
             );
           },
         ),

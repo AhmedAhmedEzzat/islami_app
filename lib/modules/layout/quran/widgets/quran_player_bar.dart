@@ -16,9 +16,15 @@ import '../../widgets/sleep_timer_sheet.dart';
 
 /// Recitation controls pinned under the mushaf.
 class QuranPlayerBar extends StatelessWidget {
-  const QuranPlayerBar({super.key, required this.sura});
+  const QuranPlayerBar({super.key, required this.sura, this.floating = false});
 
   final SuraDataModel sura;
+
+  /// The round play and pause button.
+  static const Key playKey = Key('quran-player-play');
+
+  /// Inside the reader's floating card, which draws its own background.
+  final bool floating;
 
   int get _total => int.tryParse(sura.suraVersesNumber) ?? 0;
 
@@ -49,13 +55,18 @@ class QuranPlayerBar extends StatelessWidget {
         } else if (state.ayah == 0) {
           status = context.l10n.basmalaPlaying;
         } else if (state.range case final r?) {
-          status = context.l10n.rangeStatus(state.ayah ?? r.from, r.from, r.to, r.passes);
+          status = context.l10n.rangeStatus(
+            state.ayah ?? r.from,
+            r.from,
+            r.to,
+            r.passes,
+          );
         } else {
           status = context.l10n.verseOfTotal(state.ayah ?? 1, _total);
         }
 
         return Material(
-          color: scheme.surfaceContainerHigh,
+          color: floating ? Colors.transparent : scheme.surfaceContainerHigh,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -63,7 +74,9 @@ class QuranPlayerBar extends StatelessWidget {
                 LinearProgressIndicator(
                   value: state.isBuffering ? null : state.suraProgress,
                   minHeight: 2,
-                  backgroundColor: scheme.surfaceContainerHigh,
+                  backgroundColor: floating
+                      ? Colors.transparent
+                      : scheme.surfaceContainerHigh,
                 ),
               Padding(
                 padding: const EdgeInsets.symmetric(
@@ -109,6 +122,7 @@ class QuranPlayerBar extends StatelessWidget {
                       icon: const Icon(Icons.skip_previous),
                     ),
                     IconButton.filled(
+                      key: playKey,
                       tooltip: isThis && state.isPlaying
                           ? context.l10n.pauseRecitation
                           : context.l10n.playRecitation,
@@ -121,7 +135,9 @@ class QuranPlayerBar extends StatelessWidget {
                           ? const SizedBox(
                               width: 20,
                               height: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2.5),
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2.5,
+                              ),
                             )
                           : Icon(
                               isThis && state.isPlaying
@@ -171,7 +187,8 @@ class _MoreMenu extends StatelessWidget {
     final l10n = context.l10n;
     final settings = context.read<SettingsCubit>();
     final player = context.read<QuranPlayerCubit>();
-    final looping = player.state.isLoaded(model.suraID) && player.state.range != null;
+    final looping =
+        player.state.isLoaded(model.suraID) && player.state.range != null;
     return ValueListenableBuilder<int>(
       valueListenable: RecitationDownloads.changes,
       builder: (context, _, _) {
@@ -189,10 +206,14 @@ class _MoreMenu extends StatelessWidget {
                 // A repeated verse never reaches the end of the sura.
                 showSleepTimerSheet(
                   context,
-                  offerEndOfSura: context.read<QuranPlayerCubit>().state.repeat != RecitationRepeat.verse,
+                  offerEndOfSura:
+                      context.read<QuranPlayerCubit>().state.repeat !=
+                      RecitationRepeat.verse,
                 );
               case _MenuAction.continuous:
-                settings.setContinuousRecitation(!settings.state.continuousRecitation);
+                settings.setContinuousRecitation(
+                  !settings.state.continuousRecitation,
+                );
               case _MenuAction.verseRepeat:
                 _pickVerseRepeat(context);
               case _MenuAction.range:
@@ -211,13 +232,19 @@ class _MoreMenu extends StatelessWidget {
           icon: busy
               ? SizedBox.square(
                   dimension: 22,
-                  child: CircularProgressIndicator(value: job.progress, strokeWidth: 2.5),
+                  child: CircularProgressIndicator(
+                    value: job.progress,
+                    strokeWidth: 2.5,
+                  ),
                 )
               : const Icon(Icons.more_vert),
           itemBuilder: (context) => [
             PopupMenuItem(
               value: _MenuAction.sleep,
-              child: ListTile(leading: const Icon(Icons.bedtime_outlined), title: Text(l10n.sleepTimer)),
+              child: ListTile(
+                leading: const Icon(Icons.bedtime_outlined),
+                title: Text(l10n.sleepTimer),
+              ),
             ),
             CheckedPopupMenuItem(
               value: _MenuAction.continuous,
@@ -229,13 +256,17 @@ class _MoreMenu extends StatelessWidget {
               child: ListTile(
                 leading: const Icon(Icons.school_outlined),
                 title: Text(l10n.verseRepeat),
-                subtitle: Text(l10n.verseRepeatTimes(settings.state.verseRepeat)),
+                subtitle: Text(
+                  l10n.verseRepeatTimes(settings.state.verseRepeat),
+                ),
               ),
             ),
             PopupMenuItem(
               value: _MenuAction.range,
               child: ListTile(
-                leading: Icon(looping ? Icons.stop_circle_outlined : Icons.loop),
+                leading: Icon(
+                  looping ? Icons.stop_circle_outlined : Icons.loop,
+                ),
                 title: Text(looping ? l10n.stopRange : l10n.repeatRange),
               ),
             ),
@@ -243,16 +274,20 @@ class _MoreMenu extends StatelessWidget {
               PopupMenuItem(
                 value: _MenuAction.download,
                 child: ListTile(
-                  leading: Icon(downloaded
-                      ? Icons.delete_outline
-                      : busy
-                      ? Icons.stop_rounded
-                      : Icons.download_outlined),
-                  title: Text(downloaded
-                      ? l10n.removeDownload
-                      : busy
-                      ? l10n.stopDownloads
-                      : l10n.downloadForOffline),
+                  leading: Icon(
+                    downloaded
+                        ? Icons.delete_outline
+                        : busy
+                        ? Icons.stop_rounded
+                        : Icons.download_outlined,
+                  ),
+                  title: Text(
+                    downloaded
+                        ? l10n.removeDownload
+                        : busy
+                        ? l10n.stopDownloads
+                        : l10n.downloadForOffline,
+                  ),
                 ),
               ),
           ],
@@ -265,7 +300,9 @@ class _MoreMenu extends StatelessWidget {
   Future<void> _pickRange(BuildContext context) async {
     final player = context.read<QuranPlayerCubit>();
     final total = int.parse(model.suraVersesNumber);
-    final current = player.state.isLoaded(model.suraID) ? (player.state.ayah ?? 1).clamp(1, total) : 1;
+    final current = player.state.isLoaded(model.suraID)
+        ? (player.state.ayah ?? 1).clamp(1, total)
+        : 1;
     final range = await showDialog<VerseRange>(
       context: context,
       builder: (_) => _RangeDialog(total: total, initialFrom: current),
@@ -293,7 +330,9 @@ class _MoreMenu extends StatelessWidget {
           for (final n in SettingsState.verseRepeatChoices)
             ListTile(
               title: Text(context.l10n.verseRepeatTimes(n)),
-              trailing: n == settings.state.verseRepeat ? Icon(Icons.check, color: context.colors.primary) : null,
+              trailing: n == settings.state.verseRepeat
+                  ? Icon(Icons.check, color: context.colors.primary)
+                  : null,
               onTap: () => Navigator.pop(context, n),
             ),
         ],
@@ -324,13 +363,22 @@ class _RangeDialogState extends State<_RangeDialog> {
   late int _to = (widget.initialFrom + 4).clamp(1, widget.total);
   int _passes = 3;
 
-  Widget _verses(String label, int value, int min, ValueChanged<int> onChanged) => DropdownButtonFormField<int>(
+  Widget _verses(
+    String label,
+    int value,
+    int min,
+    ValueChanged<int> onChanged,
+  ) => DropdownButtonFormField<int>(
     initialValue: value,
     isExpanded: true,
     menuMaxHeight: 320,
-    decoration: InputDecoration(labelText: label, border: const OutlineInputBorder()),
+    decoration: InputDecoration(
+      labelText: label,
+      border: const OutlineInputBorder(),
+    ),
     items: [
-      for (var a = min; a <= widget.total; a++) DropdownMenuItem(value: a, child: Text('$a')),
+      for (var a = min; a <= widget.total; a++)
+        DropdownMenuItem(value: a, child: Text('$a')),
     ],
     onChanged: (v) {
       if (v != null) onChanged(v);
@@ -351,17 +399,27 @@ class _RangeDialogState extends State<_RangeDialog> {
           Row(
             children: [
               Expanded(
-                child: _verses(l10n.fromVerse, _from, 1, (v) => setState(() {
-                  _from = v;
-                  if (_to < v) _to = v;
-                })),
+                child: _verses(
+                  l10n.fromVerse,
+                  _from,
+                  1,
+                  (v) => setState(() {
+                    _from = v;
+                    if (_to < v) _to = v;
+                  }),
+                ),
               ),
               const SizedBox(width: AppSpacing.sm),
               Expanded(
                 // Keyed on the start, so its list always begins there.
                 child: KeyedSubtree(
                   key: ValueKey(_from),
-                  child: _verses(l10n.toVerse, _to, _from, (v) => setState(() => _to = v)),
+                  child: _verses(
+                    l10n.toVerse,
+                    _to,
+                    _from,
+                    (v) => setState(() => _to = v),
+                  ),
                 ),
               ),
             ],
@@ -389,7 +447,8 @@ class _RangeDialogState extends State<_RangeDialog> {
           child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
         ),
         FilledButton(
-          onPressed: () => Navigator.pop(context, VerseRange(_from, _to, _passes)),
+          onPressed: () =>
+              Navigator.pop(context, VerseRange(_from, _to, _passes)),
           child: Text(l10n.startRange),
         ),
       ],

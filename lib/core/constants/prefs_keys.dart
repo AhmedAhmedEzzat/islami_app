@@ -5,6 +5,8 @@
 abstract final class PrefsKeys {
   static const String firstTime = 'firstTime';
   static const String recentSuraIndex = 'recent-sura-index';
+  static const String radioFavourites = 'radio.favourites';
+  static const String radioLastPlayed = 'radio.lastPlayed';
   static const String themeMode = 'settings.themeMode';
   static const String quranFontScale = 'settings.quranFontScale';
   static const String reciterId = 'settings.reciterId';
@@ -32,6 +34,7 @@ abstract final class PrefsKeys {
   static const String muezzin = 'settings.muezzin';
   static const String customAdhan = 'settings.customAdhan';
   static const String customFajrAdhan = 'settings.customFajrAdhan';
+  static const String downloadedVoices = 'settings.downloadedVoices';
   static const String dhikrHours = 'settings.dhikrHours';
   static const String dailyHadith = 'settings.dailyHadith';
   static const String dailyReminderLimit = 'settings.dailyReminderLimit';
@@ -62,6 +65,9 @@ abstract final class PrefsKeys {
   // A new name since the hint also tells of holding a verse, so readers who
   // saw the old one are told once more.
   static const String focusHintShown = 'quran.focusHintShown.v2';
+
+  /// The reader's guide to tafsir and full-screen reading, shown once.
+  static const String readerGuideShown = 'quran.readerGuideShown.v1';
 
   /// The tafsir the reader last chose in the verse sheet.
   static const String lastTafsir = 'quran.lastTafsir';

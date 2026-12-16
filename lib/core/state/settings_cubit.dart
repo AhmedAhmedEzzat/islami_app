@@ -70,6 +70,7 @@ class SettingsCubit extends Cubit<SettingsState> {
         ),
         customAdhan: _decodeSound(LocalStorageServices.getString(PrefsKeys.customAdhan)),
         customFajrAdhan: _decodeSound(LocalStorageServices.getString(PrefsKeys.customFajrAdhan)),
+        downloadedVoices: _decodeVoices(LocalStorageServices.getString(PrefsKeys.downloadedVoices)),
         dhikrHours: LocalStorageServices.getInt(PrefsKeys.dhikrHours) ??
             SettingsState.defaultDhikrHours,
         dailyHadith: LocalStorageServices.getBool(PrefsKeys.dailyHadith) ?? true,
@@ -225,6 +226,45 @@ class SettingsCubit extends Cubit<SettingsState> {
     final now = {state.customAdhan?.uri, state.customFajrAdhan?.uri};
     for (final uri in before.nonNulls.toSet()) {
       if (!now.contains(uri)) await AdhanSounds.release(uri);
+    }
+  }
+
+  /// Keeps a downloaded voice ([saved] is where it is on the phone) and
+  /// chooses it; null removes it, its files too, and goes back to the default
+  /// adhan if it was the one chosen.
+  Future<void> setDownloadedVoice(String id, SavedVoice? saved) async {
+    final before = state.downloadedVoices[id];
+    final voices = Map<String, SavedVoice>.of(state.downloadedVoices);
+    if (saved == null) {
+      voices.remove(id);
+    } else {
+      voices[id] = saved;
+    }
+    final chosen = saved != null ? id : (state.muezzinId == id ? Muezzins.standard.id : null);
+    emit(state.copyWith(downloadedVoices: voices, muezzinId: chosen));
+    await LocalStorageServices.setString(
+      PrefsKeys.downloadedVoices,
+      jsonEncode({for (final e in voices.entries) e.key: e.value.toJson()}),
+    );
+    await LocalStorageServices.setString(PrefsKeys.muezzin, state.muezzinId);
+    if (before != null && before != saved) {
+      for (final uri in {before.uri, ?before.fajrUri}) {
+        if (uri != saved?.uri && uri != saved?.fajrUri) await AdhanSounds.release(uri);
+      }
+    }
+  }
+
+  static Map<String, SavedVoice> _decodeVoices(String? raw) {
+    if (raw == null || raw.isEmpty) return const {};
+    try {
+      final json = jsonDecode(raw);
+      if (json is! Map) return const {};
+      return {
+        for (final e in json.entries)
+          if (e.key is String && SavedVoice.fromJson(e.value) != null) e.key as String: SavedVoice.fromJson(e.value)!,
+      };
+    } catch (_) {
+      return const {};
     }
   }
 

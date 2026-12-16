@@ -17,6 +17,12 @@ abstract final class AdhanSounds {
   /// system may play it; null if cancelled. Android 10 or later.
   static Future<CustomSound?> pickFile() => _pick('pickFile', const {});
 
+  /// Copies a file the app downloaded into its cache ([path]) into the
+  /// phone's Notifications folder, deletes the cache file, and returns the
+  /// copy. Android 10 or later.
+  static Future<CustomSound?> importFile(String path, {required String name, required String mime}) =>
+      _pick('importFile', {'path': path, 'name': name, 'mime': mime});
+
   static Future<bool> canPickFile() async {
     if (!supported) return false;
     try {

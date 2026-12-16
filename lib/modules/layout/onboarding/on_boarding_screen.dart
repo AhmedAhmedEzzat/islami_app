@@ -81,7 +81,7 @@ class _OnBoardingScreenState extends State<OnBoardingScreen> {
               children: [
                 const _WelcomePage(),
                 _StepFrame(onSkip: _finish, child: const _SetupPage()),
-                _StepFrame(onSkip: _finish, child: const _RemindersPage()),
+                _StepFrame(onSkip: _finish, child: const RemindersGuide()),
               ],
             ),
           ),
@@ -551,10 +551,31 @@ class _SetupStep extends StatelessWidget {
   }
 }
 
+/// The reminders step on a page of its own, for anyone who skipped it at
+/// the start. Home's reminders card opens it.
+class RemindersGuideView extends StatelessWidget {
+  const RemindersGuideView({super.key});
+
+  static const Key pageKey = ValueKey('reminders-guide');
+
+  static Future<void> open(BuildContext context) => Navigator.of(
+    context,
+  ).push(MaterialPageRoute<void>(builder: (_) => const RemindersGuideView()));
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      key: pageKey,
+      appBar: AppBar(),
+      body: const SafeArea(top: false, child: RemindersGuide()),
+    );
+  }
+}
+
 /// Step three: what a reminder looks like, and the five most people want,
 /// each a live switch. The rest wait in Settings.
-class _RemindersPage extends StatelessWidget {
-  const _RemindersPage();
+class RemindersGuide extends StatelessWidget {
+  const RemindersGuide({super.key});
 
   @override
   Widget build(BuildContext context) {

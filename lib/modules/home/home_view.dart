@@ -40,15 +40,16 @@ import '../../models/zikr_model.dart';
 import '../layout/azkar/azkar_view.dart';
 import '../layout/hadeth/hadeth_details_view.dart';
 import '../layout/layout_scope.dart';
+import '../layout/onboarding/on_boarding_screen.dart';
 import '../layout/quran/quran_view.dart';
 import '../layout/radio/radio_view.dart';
 import '../layout/tasbeh/tasbeh_view.dart';
 import '../layout/time/next_prayer_card.dart';
 import '../layout/time/qibla_view.dart';
 import '../more/duas_view.dart';
-import '../settings/prayer_notifications_prompt.dart';
 import '../settings/settings_view.dart';
 import 'khatma_card.dart';
+import '../layout/quran/widgets/continue_reading_tile.dart';
 import '../../core/utils/app_format.dart';
 
 /// The first tab: today at a glance and one tap to everything daily.
@@ -455,7 +456,10 @@ class _RemindersCard extends StatelessWidget {
                     child: Text(l10n.remindersCardLater),
                   ),
                   FilledButton(
-                    onPressed: () => turnOnPrayerNotifications(context),
+                    // Opens the reminders guide: a sample of what arrives and
+                    // a switch for each kind, so nobody has to ask how.
+                    key: const ValueKey('home-reminders-setup'),
+                    onPressed: () => RemindersGuideView.open(context),
                     child: Text(l10n.remindersCardAction),
                   ),
                 ],
@@ -956,7 +960,7 @@ class _QuranCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   if (recent.isNotEmpty)
-                    _ContinueReading(
+                    ContinueReadingTile(
                       sura: recent.first,
                       onOpen: () => onOpenSura(recent.first),
                     ),
@@ -972,52 +976,6 @@ class _QuranCard extends StatelessWidget {
               );
             },
           ),
-    );
-  }
-}
-
-/// The sura last read, and the mushaf page the reader stopped on when it is
-/// in that sura.
-class _ContinueReading extends StatelessWidget {
-  const _ContinueReading({required this.sura, required this.onOpen});
-
-  final SuraDataModel sura;
-  final VoidCallback onOpen;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = context.colors;
-    final l10n = context.l10n;
-    final name = context.isArabic ? sura.suraNameAR : sura.suraNameEN;
-    final page = LocalStorageServices.getInt(PrefsKeys.lastMushafPage);
-    return FutureBuilder<MushafLayout>(
-      future: page == null ? null : MushafLayout.load(),
-      builder: (context, snap) {
-        final layout = snap.data;
-        final onPage =
-            page != null &&
-            layout != null &&
-            page >= 1 &&
-            page <= MushafLayout.pageCount &&
-            layout.surasOn(page).contains(int.parse(sura.suraID));
-        return Card(
-          color: scheme.surfaceContainer,
-          child: ListTile(
-            leading: Icon(Icons.auto_stories_outlined, color: scheme.primary),
-            title: Text(l10n.continueWhereLeft),
-            subtitle: Text(
-              onPage
-                  ? AppFormat.digits(
-                      context,
-                      l10n.continueReadingPage(name, page),
-                    )
-                  : name,
-            ),
-            trailing: Icon(Icons.play_circle_fill, color: scheme.primary),
-            onTap: onOpen,
-          ),
-        );
-      },
     );
   }
 }

@@ -17,6 +17,7 @@ import '../../more/listen_view.dart';
 import '../../settings/settings_view.dart';
 import 'quran_details_view.dart';
 import 'quran_search_view.dart';
+import 'widgets/continue_reading_tile.dart';
 import 'widgets/recentily_sura_widget.dart';
 import 'widgets/sura_list_widget.dart';
 
@@ -93,6 +94,17 @@ class _QuranViewState extends State<QuranView> {
         length: 3,
         child: Column(
           children: [
+            // Continue reading sits above the tabs, so it is there whichever
+            // tab was open last.
+            ValueListenableBuilder<List<SuraDataModel>>(
+              valueListenable: RecentSuras.notifier,
+              builder: (_, recent, _) => recent.isEmpty
+                  ? const SizedBox.shrink()
+                  : Padding(
+                      padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.sm, AppSpacing.md, 0),
+                      child: ContinueReadingTile(sura: recent.first, onOpen: () => _open(recent.first)),
+                    ),
+            ),
             TabBar(
               tabs: [
                 Tab(text: l10n.surasTab),

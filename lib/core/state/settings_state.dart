@@ -7,7 +7,7 @@ import '../services/prayer_notification_service.dart';
 import '../services/prayer_times_service.dart';
 
 /// The mushaf's paper: [auto] is cream by day and dark at night.
-enum MushafPaper { auto, white, sepia, night }
+enum MushafPaper { auto, cream, white, sepia, night }
 
 /// User preferences that affect the whole app.
 @immutable
@@ -38,6 +38,7 @@ class SettingsState {
     this.mushafPaper = MushafPaper.auto,
     this.customAdhan,
     this.customFajrAdhan,
+    this.downloadedVoices = const {},
     this.dhikrHours = defaultDhikrHours,
     this.dailyHadith = true,
     this.dailyReminderLimit = 0,
@@ -116,6 +117,9 @@ class SettingsState {
   final CustomSound? customAdhan;
   final CustomSound? customFajrAdhan;
 
+  /// The voices downloaded on this phone (see [Muezzins.downloads]), by id.
+  final Map<String, SavedVoice> downloadedVoices;
+
   /// A short dhikr every this many hours through the day; 0 is off.
   final int dhikrHours;
 
@@ -144,9 +148,15 @@ class SettingsState {
 
   /// The muezzin the prayer alert plays: the user's own recording when that
   /// is chosen and still set, otherwise a bundled one.
-  Muezzin get muezzin => muezzinId == Muezzins.customId && customAdhan != null
-      ? Muezzins.custom(customAdhan!, customFajrAdhan)
-      : Muezzins.byId(muezzinId);
+  Muezzin get muezzin {
+    if (muezzinId == Muezzins.customId && customAdhan != null) {
+      return Muezzins.custom(customAdhan!, customFajrAdhan);
+    }
+    final voice = Muezzins.downloadById(muezzinId);
+    final saved = downloadedVoices[muezzinId];
+    if (voice != null && saved != null) return Muezzins.downloadedMuezzin(voice, saved);
+    return Muezzins.byId(muezzinId);
+  }
 
   /// Friday is on from the start; the daily ones, one of them at night, are
   /// for the user to choose.
@@ -205,6 +215,7 @@ class SettingsState {
     MushafPaper? mushafPaper,
     CustomSound? customAdhan,
     CustomSound? customFajrAdhan,
+    Map<String, SavedVoice>? downloadedVoices,
     int? dhikrHours,
     bool? dailyHadith,
     int? dailyReminderLimit,
@@ -241,6 +252,7 @@ class SettingsState {
       mushafPaper: mushafPaper ?? this.mushafPaper,
       customAdhan: clearCustomAdhan ? null : (customAdhan ?? this.customAdhan),
       customFajrAdhan: clearCustomFajrAdhan ? null : (customFajrAdhan ?? this.customFajrAdhan),
+      downloadedVoices: downloadedVoices ?? this.downloadedVoices,
       dhikrHours: dhikrHours ?? this.dhikrHours,
       dailyHadith: dailyHadith ?? this.dailyHadith,
       dailyReminderLimit: dailyReminderLimit ?? this.dailyReminderLimit,
@@ -276,6 +288,7 @@ class SettingsState {
         other.mushafPaper == mushafPaper &&
         other.customAdhan == customAdhan &&
         other.customFajrAdhan == customFajrAdhan &&
+        mapEquals(other.downloadedVoices, downloadedVoices) &&
         other.dhikrHours == dhikrHours &&
         other.dailyHadith == dailyHadith &&
         other.dailyReminderLimit == dailyReminderLimit &&
@@ -309,6 +322,7 @@ class SettingsState {
     mushafPaper,
     customAdhan,
     customFajrAdhan,
+    Object.hashAllUnordered(downloadedVoices.entries.map((e) => Object.hash(e.key, e.value))),
     dhikrHours,
     dailyHadith,
     dailyReminderLimit,

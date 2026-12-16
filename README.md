@@ -123,7 +123,30 @@ Both came from Wikimedia Commons by way of the
 bundles the same files with the same credits. Neither has a separate Fajr
 version, so Fajr plays the same recording until one is added.
 
-Settings > Muezzin offers these two, and on Android **your own recording**:
+### Voices downloaded when picked
+
+Settings > Muezzin also lists voices that download when the user taps
+Download, so the app stays small (`Muezzins.downloads`,
+`lib/core/services/voice_downloads.dart`). Each can be played first by
+streaming it. A download is saved into `Notifications/Sakina` the same way as
+the user's own file (`importFile` in `AdhanSounds.kt`), so it needs Android 10
+or later. The credit below is shown under each voice and on the About page.
+Each licence was read on the recording's own page on 16 December 2026:
+
+| Voice | Recording | Licence |
+| --- | --- | --- |
+| Asim Javed | [ICR Friday 1st adhan, 17 May 2024](https://archive.org/details/icr-friday-prayer-1st-adhan-17th-may-2024-9th-dhul-qadah-1445-by-asim-javed), called and uploaded by Asim Javed, 3:40, MP3 2.2 MB. No separate Fajr recording. | CC0 1.0 |
+| Doha, Qatar | [Adhan Recordings from Doha, Qatar](https://archive.org/details/adhan.recordings.from.doha.qatar), recorded 2013–2014: Dhuhr for four prayers (2:59) and the Fajr adhan (3:37), OGG 3.9 MB together | Public Domain Mark 1.0 |
+
+Only add a voice whose own page gives a licence that allows use in an app
+(public domain, CC0 or CC BY with its credit shown). Not added, and why:
+archive.org uploads of well-known muezzins (Mishary Alafasy, Nasser
+al-Qatami, Abdel Nasser Harak and others) that a third party marked public
+domain, since the uploader doesn't hold the rights; recordings under
+NonCommercial or NoDerivatives licences; and Wikimedia Commons files, whose
+pages couldn't be read from the build machine to confirm their licence.
+
+Settings > Muezzin offers these, and on Android **your own recording**:
 any adhan on the phone (an audio file, or a sound already installed), with a
 separate one for Fajr if wanted. A picked file is copied into the shared
 `Notifications/Sakina` folder through MediaStore (`AdhanSounds.kt`), because a
