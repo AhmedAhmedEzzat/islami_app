@@ -511,6 +511,7 @@ class SettingsView extends StatelessWidget {
   static String _paperLabel(BuildContext context, MushafPaper paper) =>
       switch (paper) {
         MushafPaper.auto => context.l10n.paperAuto,
+        MushafPaper.cream => context.l10n.paperCream,
         MushafPaper.white => context.l10n.paperWhite,
         MushafPaper.sepia => context.l10n.paperSepia,
         MushafPaper.night => context.l10n.paperNight,

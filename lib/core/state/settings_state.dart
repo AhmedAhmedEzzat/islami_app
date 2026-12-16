@@ -7,7 +7,7 @@ import '../services/prayer_notification_service.dart';
 import '../services/prayer_times_service.dart';
 
 /// The mushaf's paper: [auto] is cream by day and dark at night.
-enum MushafPaper { auto, white, sepia, night }
+enum MushafPaper { auto, cream, white, sepia, night }
 
 /// User preferences that affect the whole app.
 @immutable

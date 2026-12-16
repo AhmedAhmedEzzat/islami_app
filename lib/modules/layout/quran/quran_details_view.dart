@@ -32,8 +32,11 @@ import '../layout_scope.dart';
 import 'widgets/madani_mushaf.dart';
 import 'widgets/verse_sheet.dart';
 import 'widgets/quran_player_bar.dart';
+import 'widgets/reading_sheet.dart';
 import 'widgets/mushaf_page.dart';
+import '../../../core/utils/app_format.dart';
 import '../../../core/utils/l10n_ext.dart';
+import '../../../core/services/reader_prefs.dart';
 
 /// Which failure occurred, so the message can be localized at render time
 /// rather than baked into state as English.
@@ -41,6 +44,9 @@ enum _Err { noSura, loadFailed }
 
 class QuranDetailsView extends StatefulWidget {
   static const String routeName = '/quran-details';
+
+  /// The "Aa" button that opens the reading sheet.
+  static const Key readingKey = Key('quran-reading-settings');
 
   const QuranDetailsView({super.key});
 
@@ -68,22 +74,34 @@ class _QuranDetailsViewState extends State<QuranDetailsView> {
   /// there without rebuilding the reader and the page it shows.
   final ValueNotifier<int> _pageShown = ValueNotifier(1);
 
-  /// Reading with every bar hidden, page alone on screen like the print.
+  /// Reading with the floating bars hidden, page alone on screen like the
+  /// print.
   bool _focused = false;
 
   void _setFocused(bool on) {
     setState(() => _focused = on);
-    FocusMode.on.value = on;
     SystemChrome.setEnabledSystemUIMode(
       on ? SystemUiMode.immersiveSticky : SystemUiMode.edgeToEdge,
     );
   }
 
+  /// The tab bar steps aside while a mushaf page is open, so the page has
+  /// the whole screen; the floating bar's back button brings it back.
+  bool _navHidden = false;
+
+  void _syncNav(bool hide) {
+    if (hide == _navHidden) return;
+    _navHidden = hide;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) FocusMode.on.value = _navHidden;
+    });
+  }
+
   @override
   void dispose() {
     _pageShown.dispose();
+    if (_navHidden) FocusMode.on.value = false;
     if (_focused) {
-      FocusMode.on.value = false;
       SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     }
     super.dispose();
@@ -280,69 +298,13 @@ class _QuranDetailsViewState extends State<QuranDetailsView> {
     context.read<SettingsCubit>().setMushafView(mushaf);
   }
 
-  /// The Quran text size, changed without leaving the page being read.
-  Future<void> _pickTextSize() async {
+  /// Everything about how the page looks, without leaving it: paper,
+  /// brightness, night after Isha, and the text size.
+  Future<void> _openReadingSheet() async {
     final cubit = context.read<SettingsCubit>();
-    // On the page view anything under 100% looks the same as 100%, because a
-    // page is always set to fill the screen, so the slider starts there.
-    final mushaf = cubit.state.mushafView;
-    final min = mushaf ? 1.0 : SettingsState.minFontScale;
     await showFittedSheet<void>(
       context,
-      builder: (context) => BlocBuilder<SettingsCubit, SettingsState>(
-        bloc: cubit,
-        buildWhen: (a, b) => a.quranFontScale != b.quranFontScale,
-        builder: (context, state) => SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.lg,
-              0,
-              AppSpacing.lg,
-              AppSpacing.lg,
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  context.l10n.quranTextSize,
-                  style: context.texts.titleMedium,
-                ),
-                if (mushaf) ...[
-                  const SizedBox(height: AppSpacing.xs),
-                  Text(
-                    context.l10n.mushafTextSizeHint,
-                    style: context.texts.bodyMedium?.copyWith(
-                      color: context.colors.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-                Row(
-                  children: [
-                    const Icon(Icons.text_decrease),
-                    Expanded(
-                      child: Slider(
-                        value: state.quranFontScale.clamp(
-                          min,
-                          SettingsState.maxFontScale,
-                        ),
-                        min: min,
-                        max: SettingsState.maxFontScale,
-                        divisions: ((SettingsState.maxFontScale - min) * 10)
-                            .round(),
-                        label: '${(state.quranFontScale * 100).round()}%',
-                        onChanged: cubit.setQuranFontScale,
-                      ),
-                    ),
-                    const Icon(Icons.text_increase),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
+      builder: (context) => ReadingSheet(cubit: cubit),
     );
   }
 
@@ -369,6 +331,8 @@ class _QuranDetailsViewState extends State<QuranDetailsView> {
     final ready = sura != null && !_isLoading && _error == null;
 
     final focused = _focused && mushaf && ready;
+    _syncNav(mushaf && ready);
+    if (mushaf && ready) return _buildReader(sura);
 
     return BlocListener<QuranPlayerCubit, QuranPlayerState>(
       // Recitation that plays on into the next sura takes the screen with it,
@@ -409,17 +373,12 @@ class _QuranDetailsViewState extends State<QuranDetailsView> {
                           ],
                         ),
                   actions: [
-                    if (ready && mushaf)
-                      IconButton(
-                        tooltip: context.l10n.goToPage,
-                        icon: const Icon(Icons.find_in_page_outlined),
-                        onPressed: _askForPage,
-                      ),
                     if (ready)
                       IconButton(
-                        tooltip: context.l10n.quranTextSize,
-                        icon: const Icon(Icons.format_size),
-                        onPressed: _pickTextSize,
+                        key: QuranDetailsView.readingKey,
+                        tooltip: context.l10n.readingSettings,
+                        icon: const _AaIcon(),
+                        onPressed: _openReadingSheet,
                       ),
                     if (ready)
                       IconButton(
@@ -459,6 +418,162 @@ class _QuranDetailsViewState extends State<QuranDetailsView> {
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  /// The page view: the page fills the screen and the bars float over it,
+  /// shown or hidden with a tap anywhere on the page.
+  Widget _buildReader(SuraDataModel sura) {
+    final l10n = context.l10n;
+    final shown = !_focused;
+    return BlocListener<QuranPlayerCubit, QuranPlayerState>(
+      listenWhen: (a, b) =>
+          b.suraId != null && a.suraId != b.suraId && a.suraId == _sura?.suraID,
+      listener: (context, player) => _followRecitation(player.suraId!),
+      child: PopScope(
+        // Back shows the bars again before it leaves the page.
+        canPop: !_focused,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop && _focused) _setFocused(false);
+        },
+        child: Scaffold(
+          body: Stack(
+            children: [
+              Positioned.fill(
+                child: SafeArea(child: _Dimmed(child: _buildMushaf())),
+              ),
+              PositionedDirectional(
+                top: 0,
+                start: 0,
+                end: 0,
+                child: _FloatingBar(
+                  shown: shown,
+                  fromTop: true,
+                  child: Row(
+                    children: [
+                      IconButton(
+                        tooltip: MaterialLocalizations.of(context)
+                            .backButtonTooltip,
+                        icon: const BackButtonIcon(),
+                        onPressed: () => Navigator.maybePop(context),
+                      ),
+                      Expanded(
+                        child: ValueListenableBuilder<int>(
+                          valueListenable: _pageShown,
+                          builder: (context, page, _) => Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                context.isArabic
+                                    ? sura.suraNameAR
+                                    : sura.suraNameEN,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: context.texts.titleSmall?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              Text(
+                                _pageLine(page),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: context.texts.labelMedium?.copyWith(
+                                  color: context.colors.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: l10n.goToPage,
+                        icon: const Icon(Icons.find_in_page_outlined),
+                        onPressed: _askForPage,
+                      ),
+                      IconButton(
+                        key: QuranDetailsView.readingKey,
+                        tooltip: l10n.readingSettings,
+                        icon: const _AaIcon(),
+                        onPressed: _openReadingSheet,
+                      ),
+                      PopupMenuButton<int>(
+                        tooltip: l10n.moreOptions,
+                        onSelected: (choice) => switch (choice) {
+                          0 => _switchView(false),
+                          _ => _sharePage(sura),
+                        },
+                        itemBuilder: (context) => [
+                          PopupMenuItem(
+                            value: 0,
+                            child: ListTile(
+                              leading: const Icon(Icons.text_fields),
+                              title: Text(l10n.flowingViewTooltip),
+                            ),
+                          ),
+                          PopupMenuItem(
+                            value: 1,
+                            child: ListTile(
+                              leading: const Icon(Icons.share_outlined),
+                              title: Text(l10n.sharePage),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              PositionedDirectional(
+                bottom: 0,
+                start: 0,
+                end: 0,
+                child: _FloatingBar(
+                  shown: shown,
+                  fromTop: false,
+                  padding: EdgeInsets.zero,
+                  child: QuranPlayerBar(sura: sura, floating: true),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// "Page 293 · Juz 15" for the floating bar.
+  String _pageLine(int page) {
+    final l10n = context.l10n;
+    final meta = QuranMeta.instance;
+    final layout = _layout;
+    final pageText = AppFormat.digits(context, l10n.mushafPageTitle(page));
+    if (meta == null || layout == null) return pageText;
+    final juz = meta.juzOf(layout.firstWord(page).verse);
+    return '$pageText · ${AppFormat.digits(context, l10n.juzLabel(juz))}';
+  }
+
+  /// Shares the verses of the open sura that are on the page in view, not
+  /// the whole sura.
+  void _sharePage(SuraDataModel sura) {
+    final layout = _layout;
+    if (layout == null) return;
+    final number = int.parse(sura.suraID);
+    final ayahs = <int>{
+      for (final line in layout.page(_page))
+        if (line.sura == number && line.first != null)
+          for (var a = line.first!.ayah; a <= line.last!.ayah; a++) a,
+    }.toList()..sort();
+    if (ayahs.isEmpty) return;
+    final text = [
+      for (final a in ayahs)
+        if (a <= _verses.length) '${_verses[a - 1]} ﴿$a﴾',
+    ].join(' ');
+    SharePlus.instance.share(
+      ShareParams(
+        text:
+            '$text\n\n${sura.suraNameAR} ${ayahs.first}-${ayahs.last} · '
+            '${context.l10n.mushafPageTitle(_page)}',
       ),
     );
   }
@@ -587,4 +702,100 @@ class _QuranDetailsViewState extends State<QuranDetailsView> {
       },
     );
   }
+}
+
+/// The bar over the page: a rounded card that slides away when the reader
+/// taps the page, and back on the next tap.
+class _FloatingBar extends StatelessWidget {
+  const _FloatingBar({
+    required this.shown,
+    required this.fromTop,
+    required this.child,
+    this.padding = const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
+  });
+
+  final bool shown;
+  final bool fromTop;
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+
+  @override
+  Widget build(BuildContext context) {
+    final reduce = MediaQuery.disableAnimationsOf(context);
+    return SafeArea(
+      top: fromTop,
+      bottom: !fromTop,
+      child: IgnorePointer(
+        ignoring: !shown,
+        child: AnimatedSlide(
+          offset: shown ? Offset.zero : Offset(0, fromTop ? -1.4 : 1.4),
+          duration: reduce ? Duration.zero : AppDurations.normal,
+          curve: Curves.easeOutCubic,
+          child: AnimatedOpacity(
+            opacity: shown ? 1 : 0,
+            duration: reduce ? Duration.zero : AppDurations.normal,
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.sm),
+              child: Material(
+                color: context.colors.surfaceContainerHigh.withValues(
+                  alpha: 0.96,
+                ),
+                elevation: 3,
+                shadowColor: Colors.black26,
+                borderRadius: BorderRadius.circular(AppRadius.md),
+                clipBehavior: Clip.antiAlias,
+                child: Padding(padding: padding, child: child),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Dims the page by the reader's brightness choice, for reading at night.
+class _Dimmed extends StatelessWidget {
+  const _Dimmed({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<int>(
+    valueListenable: ReaderPrefs.changes,
+    builder: (context, _, page) {
+      final dim = 1 - ReaderPrefs.brightness;
+      return Stack(
+        fit: StackFit.passthrough,
+        children: [
+          page!,
+          if (dim > 0)
+            Positioned.fill(
+              child: IgnorePointer(
+                child: ColoredBox(color: Colors.black.withValues(alpha: dim)),
+              ),
+            ),
+        ],
+      );
+    },
+    child: child,
+  );
+}
+
+/// The "Aa" mark the plan uses for the reading sheet.
+class _AaIcon extends StatelessWidget {
+  const _AaIcon();
+
+  @override
+  Widget build(BuildContext context) => Text(
+    'Aa',
+    textDirection: TextDirection.ltr,
+    style: TextStyle(
+      fontFamily: 'Plex',
+      fontSize: 18,
+      fontWeight: FontWeight.w600,
+      color: IconTheme.of(context).color,
+      height: 1,
+    ),
+  );
 }

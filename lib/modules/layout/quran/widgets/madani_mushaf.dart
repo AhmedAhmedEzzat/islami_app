@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/services/mushaf_layout.dart';
 import '../../../../core/services/quran_meta.dart';
 import '../../../../core/services/quran_service.dart';
+import '../../../../core/services/reader_prefs.dart';
 import '../../../../core/state/settings_cubit.dart';
 import '../../../../core/state/settings_state.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -271,12 +272,21 @@ class _Paper {
   );
 
   /// The reader's chosen paper; "auto" is cream by day and dark at night,
-  /// following the app's theme.
+  /// following the app's theme. With night after Isha on, any paper turns
+  /// to night paper between Isha and Fajr.
   static _Paper of(BuildContext context) {
     final choice = context.select<SettingsCubit, MushafPaper>(
       (c) => c.state.mushafPaper,
     );
+    if (ReaderPrefs.autoNight &&
+        ReaderPrefs.isNight(
+          context.read<SettingsCubit>().state,
+          DateTime.now(),
+        )) {
+      return _night;
+    }
     return switch (choice) {
+      MushafPaper.cream => _cream,
       MushafPaper.white => _white,
       MushafPaper.sepia => _sepia,
       MushafPaper.night => _night,

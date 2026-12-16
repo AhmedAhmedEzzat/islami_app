@@ -693,5 +693,15 @@
   "settingsBatterySubtitle": "اسمح لسكينة بالعمل في الخلفية حتى لا يوقف توفير البطارية الأذان.",
   "adhanPreviewPlay": "استمع",
   "adhanPreviewStop": "إيقاف",
-  "adhanPreviewFailed": "تعذّر تشغيل هذا التسجيل."
+  "adhanPreviewFailed": "تعذّر تشغيل هذا التسجيل.",
+  "readingSettings": "إعدادات القراءة",
+  "readingSheetTitle": "القراءة",
+  "paperColour": "لون الورق",
+  "paperCream": "كريمي",
+  "paperAutoShort": "تلقائي",
+  "paperSepiaShort": "بني",
+  "pageBrightness": "إضاءة الصفحة",
+  "nightAfterIsha": "ليلي تلقائياً بعد العشاء",
+  "nightAfterIshaHint": "تصبح الصفحة داكنة من العشاء حتى الفجر حسب مواقيت صلاتك.",
+  "sharePage": "مشاركة هذه الصفحة"
 }

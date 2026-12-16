@@ -1460,5 +1460,15 @@
   "settingsBatterySubtitle": "Let Sakina run in the background so the adhan is not stopped by battery saving.",
   "adhanPreviewPlay": "Listen",
   "adhanPreviewStop": "Stop",
-  "adhanPreviewFailed": "This recording could not be played."
+  "adhanPreviewFailed": "This recording could not be played.",
+  "readingSettings": "Reading settings",
+  "readingSheetTitle": "Reading",
+  "paperColour": "Paper colour",
+  "paperCream": "Cream",
+  "paperAutoShort": "Auto",
+  "paperSepiaShort": "Sepia",
+  "pageBrightness": "Page brightness",
+  "nightAfterIsha": "Night paper after Isha",
+  "nightAfterIshaHint": "The page turns dark from Isha until Fajr, by your prayer times.",
+  "sharePage": "Share this page"
 }
