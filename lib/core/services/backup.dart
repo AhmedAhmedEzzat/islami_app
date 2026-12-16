@@ -31,6 +31,7 @@ abstract final class Backup {
       key != PrefsKeys.widgetPrayers &&
       key != PrefsKeys.customAdhan &&
       key != PrefsKeys.customFajrAdhan &&
+      key != PrefsKeys.downloadedVoices &&
       key != PrefsKeys.lastLatitude &&
       key != PrefsKeys.lastLongitude &&
       key != PrefsKeys.lastPlaceName &&

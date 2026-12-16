@@ -712,5 +712,15 @@
   "readerGuideTap": "المس الصفحة لإخفاء الأشرطة والقراءة بملء الشاشة، والمسها مرة أخرى لإظهارها.",
   "readerGuideTry": "جرّبه الآن",
   "readerGuideDone": "فهمت",
-  "readerGuideMenu": "كيف تقرأ التفسير"
+  "readerGuideMenu": "كيف تقرأ التفسير",
+  "moreVoicesTitle": "أصوات أخرى للتنزيل",
+  "moreVoicesIntro": "يُنزَّل كل صوت حين تختاره، فيبقى التطبيق خفيفًا. اضغط تشغيل لتسمعه أولًا.",
+  "voiceDownload": "تنزيل",
+  "voiceSizeMb": "{size} م.ب",
+  "voiceHasFajr": "معه أذان فجر خاص",
+  "voiceRemove": "حذف التنزيل",
+  "voiceDownloading": "جارٍ التنزيل…",
+  "voiceDownloadFailed": "لم يكتمل تنزيل الصوت. تحقق من الاتصال وحاول مرة أخرى.",
+  "voiceNeedsAndroid10": "تنزيل الأصوات يحتاج أندرويد 10 أو أحدث.",
+  "voiceCredit": "{author} · {licence}"
 }

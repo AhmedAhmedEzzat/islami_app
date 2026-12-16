@@ -12,6 +12,7 @@ import android.provider.MediaStore
 import android.provider.OpenableColumns
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
+import java.io.File
 import java.io.FileNotFoundException
 import java.util.concurrent.Executors
 
@@ -55,6 +56,32 @@ class AdhanSounds(private val activity: Activity) : MethodChannel.MethodCallHand
                 }
             }
             "canPickFile" -> result.success(Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
+            "importFile" -> {
+                // A voice the app downloaded into its own cache: copied into
+                // Notifications/Sakina so the system may play it, then the
+                // cache file is deleted.
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+                    result.error("unsupported", "Needs Android 10 or later", null)
+                    return
+                }
+                val file = File(call.argument<String>("path")!!)
+                val name = call.argument<String>("name") ?: file.name
+                val mime = call.argument<String>("mime") ?: "audio/mpeg"
+                if (!file.canonicalPath.startsWith(activity.cacheDir.canonicalPath)) {
+                    result.error("bad_path", "Only files in the app's cache", null)
+                    return
+                }
+                io.execute {
+                    try {
+                        val (uri, title) = copyToNotifications(Uri.fromFile(file), name, mime)
+                        file.delete()
+                        main.post { result.success(mapOf("uri" to uri.toString(), "title" to title)) }
+                    } catch (e: Exception) {
+                        file.delete()
+                        main.post { result.error("copy_failed", e.message, null) }
+                    }
+                }
+            }
             "exists" -> result.success(exists(Uri.parse(call.argument<String>("uri")!!)))
             "release" -> {
                 release(Uri.parse(call.argument<String>("uri")!!))
@@ -124,15 +151,21 @@ class AdhanSounds(private val activity: Activity) : MethodChannel.MethodCallHand
     }
 
     /** Copies [source] into Notifications/Sakina and returns its MediaStore URI and name. */
-    private fun copyToNotifications(source: Uri): Pair<Uri, String> {
+    private fun copyToNotifications(
+        source: Uri,
+        displayName: String? = null,
+        mime: String? = null,
+    ): Pair<Uri, String> {
         val resolver = activity.contentResolver
-        var name = "adhan"
-        resolver.query(source, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
-            if (it.moveToFirst()) name = it.getString(0) ?: name
+        var name = displayName ?: "adhan"
+        if (displayName == null) {
+            resolver.query(source, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
+                if (it.moveToFirst()) name = it.getString(0) ?: name
+            }
         }
         val values = ContentValues().apply {
             put(MediaStore.Audio.Media.DISPLAY_NAME, name)
-            put(MediaStore.Audio.Media.MIME_TYPE, resolver.getType(source) ?: "audio/mpeg")
+            put(MediaStore.Audio.Media.MIME_TYPE, mime ?: resolver.getType(source) ?: "audio/mpeg")
             put(MediaStore.Audio.Media.RELATIVE_PATH, FOLDER)
             put(MediaStore.Audio.Media.IS_NOTIFICATION, 1)
             put(MediaStore.Audio.Media.IS_PENDING, 1)

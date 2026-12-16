@@ -38,6 +38,7 @@ class Muezzin {
     required this.sound,
     this.uri,
     this.fajrUri,
+    this.downloaded = false,
   });
 
   final String id;
@@ -53,6 +54,10 @@ class Muezzin {
   final String? fajrUri;
 
   bool get isCustom => uri != null;
+
+  /// One of [Muezzins.downloads], saved on the phone. It plays from [uri]
+  /// like the user's own recording, but keeps its own name.
+  final bool downloaded;
 
   String get fajrSound => '${sound}_fajr';
 
@@ -105,6 +110,59 @@ abstract final class Muezzins {
 
   static Muezzin byId(String id) => all.firstWhere((m) => m.id == id, orElse: () => standard);
 
+  /// Voices offered as a download, so the app stays small. Each one's licence
+  /// was read on its own source page; see README, "Adhan recordings". Only
+  /// add a voice whose page gives a licence that allows use in an app.
+  static const List<DownloadableVoice> downloads = [
+    DownloadableVoice(
+      id: 'dl_asim_javed',
+      nameEn: 'Asim Javed',
+      nameAr: 'عاصم جاويد',
+      url:
+          'https://archive.org/download/icr-friday-prayer-1st-adhan-17th-may-2024-9th-dhul-qadah-1445-by-asim-javed/'
+          'ICR_Friday_Prayer_1st_Adhan_17th_May_2024_9th_Dhul_Qadah_1445_by_Asim_Javed.mp3',
+      bytes: 2184121,
+      fileName: 'sakina_adhan_asim_javed.mp3',
+      mime: 'audio/mpeg',
+      author: 'Asim Javed',
+      licence: 'CC0 1.0',
+      source: 'https://archive.org/details/icr-friday-prayer-1st-adhan-17th-may-2024-9th-dhul-qadah-1445-by-asim-javed',
+    ),
+    DownloadableVoice(
+      id: 'dl_doha',
+      nameEn: 'Doha, Qatar',
+      nameAr: 'أذان الدوحة',
+      url: 'https://archive.org/download/adhan.recordings.from.doha.qatar/Adhan_Doha_Qatar_02_Dhuhr_Adhan.ogg',
+      bytes: 1754488,
+      fileName: 'sakina_adhan_doha.ogg',
+      mime: 'audio/ogg',
+      fajrUrl: 'https://archive.org/download/adhan.recordings.from.doha.qatar/Adhan_Doha_Qatar_01_Fajr_Adhan.ogg',
+      fajrBytes: 2185699,
+      fajrFileName: 'sakina_adhan_doha_fajr.ogg',
+      author: 'Recorded in Doha, 2013–2014',
+      licence: 'Public Domain Mark 1.0',
+      source: 'https://archive.org/details/adhan.recordings.from.doha.qatar',
+    ),
+  ];
+
+  static DownloadableVoice? downloadById(String id) {
+    for (final v in downloads) {
+      if (v.id == id) return v;
+    }
+    return null;
+  }
+
+  /// A downloaded voice as a muezzin the alert can play.
+  static Muezzin downloadedMuezzin(DownloadableVoice voice, SavedVoice saved) => Muezzin(
+    id: voice.id,
+    nameEn: voice.nameEn,
+    nameAr: voice.nameAr,
+    sound: '',
+    uri: saved.uri,
+    fajrUri: saved.fajrUri,
+    downloaded: true,
+  );
+
   /// The id Settings stores when the user's own recording is chosen.
   static const String customId = 'custom';
 
@@ -117,4 +175,70 @@ abstract final class Muezzins {
     uri: adhan.uri,
     fajrUri: fajr?.uri,
   );
+}
+
+/// A voice the app can download when it is picked, with the credit its
+/// licence asks for.
+@immutable
+class DownloadableVoice {
+  const DownloadableVoice({
+    required this.id,
+    required this.nameEn,
+    required this.nameAr,
+    required this.url,
+    required this.bytes,
+    required this.fileName,
+    required this.mime,
+    required this.author,
+    required this.licence,
+    required this.source,
+    this.fajrUrl,
+    this.fajrBytes,
+    this.fajrFileName,
+  });
+
+  final String id;
+  final String nameEn;
+  final String nameAr;
+
+  /// The recording for four prayers, its size and the name it is saved as.
+  final String url;
+  final int bytes;
+  final String fileName;
+  final String mime;
+
+  /// A separate Fajr recording, if the source has one.
+  final String? fajrUrl;
+  final int? fajrBytes;
+  final String? fajrFileName;
+
+  /// Shown under the voice: who made it, its licence and where it is from.
+  final String author;
+  final String licence;
+  final String source;
+
+  int get totalBytes => bytes + (fajrBytes ?? 0);
+}
+
+/// Where a downloaded voice was saved on this phone.
+@immutable
+class SavedVoice {
+  const SavedVoice(this.uri, [this.fajrUri]);
+
+  final String uri;
+  final String? fajrUri;
+
+  Map<String, String> toJson() => {'uri': uri, 'fajrUri': ?fajrUri};
+
+  static SavedVoice? fromJson(Object? json) {
+    if (json is! Map || json['uri'] is! String || (json['uri'] as String).isEmpty) return null;
+    final fajr = json['fajrUri'];
+    return SavedVoice(json['uri'] as String, fajr is String && fajr.isNotEmpty ? fajr : null);
+  }
+
+  @override
+  bool operator ==(Object other) => other is SavedVoice && other.uri == uri && other.fajrUri == fajrUri;
+
+  @override
+  int get hashCode => Object.hash(uri, fajrUri);
 }

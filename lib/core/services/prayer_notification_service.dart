@@ -874,7 +874,12 @@ abstract final class PrayerNotificationService {
     if (muezzin != null && muezzin.isCustom) ...{
       muezzin.channel: _details(
         muezzin.channel,
-        [l10n.adhanChannelName, muezzin.nameEn.isEmpty ? l10n.customAdhanTitle : muezzin.nameEn].join(' · '),
+        [
+          l10n.adhanChannelName,
+          muezzin.downloaded && l10n.localeName == 'ar'
+              ? muezzin.nameAr
+              : (muezzin.nameEn.isEmpty ? l10n.customAdhanTitle : muezzin.nameEn),
+        ].join(' · '),
         l10n.adhanChannelDescription,
         sound: UriAndroidNotificationSound(muezzin.uri!),
         stopLabel: l10n.stopAdhan,
@@ -882,7 +887,7 @@ abstract final class PrayerNotificationService {
       if (muezzin.fajrUri != null)
         muezzin.fajrChannel: _details(
           muezzin.fajrChannel,
-          '${l10n.fajrAdhanChannelName} · ${l10n.customAdhanTitle}',
+          '${l10n.fajrAdhanChannelName} · ${muezzin.downloaded ? (l10n.localeName == 'ar' ? muezzin.nameAr : muezzin.nameEn) : l10n.customAdhanTitle}',
           l10n.adhanChannelDescription,
           sound: UriAndroidNotificationSound(muezzin.fajrUri!),
           stopLabel: l10n.stopAdhan,

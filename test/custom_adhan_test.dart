@@ -139,6 +139,8 @@ void main() {
     await tester.tap(find.text('An audio file'));
     await tester.pumpAndSettle();
     expect(cubit.state.muezzin.uri, _makkah.uri);
+    // The downloadable voices come first, so the user's own may be lower down.
+    await tester.scrollUntilVisible(find.text('The same recording'), 200);
     expect(find.text('Makkah adhan'), findsOneWidget);
     expect(find.text('The same recording'), findsOneWidget);
 
@@ -151,7 +153,10 @@ void main() {
 
     // Every voice can be heard from its own row: the bundled ones and both
     // of the user's recordings.
-    expect(find.byTooltip('Listen'), findsNWidgets(Muezzins.all.length + 2));
+    expect(find.byKey(const Key('adhan-preview-custom')), findsOneWidget);
+    expect(find.byKey(const Key('adhan-preview-custom-fajr')), findsOneWidget);
+    await tester.drag(find.byType(ListView), const Offset(0, 3000));
+    await tester.pumpAndSettle();
     for (final m in Muezzins.all) {
       expect(find.byKey(Key('adhan-preview-${m.id}')), findsOneWidget);
     }

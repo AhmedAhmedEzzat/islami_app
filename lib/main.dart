@@ -169,6 +169,7 @@ class SakinaApp extends StatelessWidget {
             a.muezzinId != b.muezzinId ||
             a.customAdhan != b.customAdhan ||
             a.customFajrAdhan != b.customFajrAdhan ||
+            !mapEquals(a.downloadedVoices, b.downloadedVoices) ||
             a.dhikrHours != b.dhikrHours ||
             a.dailyHadith != b.dailyHadith ||
             a.dailyReminderLimit != b.dailyReminderLimit ||

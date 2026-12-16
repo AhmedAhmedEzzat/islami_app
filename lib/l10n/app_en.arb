@@ -1479,5 +1479,32 @@
   "readerGuideTap": "Tap the page to hide the bars and read full screen. Tap again to bring them back.",
   "readerGuideTry": "Try it now",
   "readerGuideDone": "Got it",
-  "readerGuideMenu": "How to read the tafsir"
+  "readerGuideMenu": "How to read the tafsir",
+  "moreVoicesTitle": "More voices to download",
+  "moreVoicesIntro": "Each voice downloads when you pick it, so the app stays small. Press play to hear it first.",
+  "voiceDownload": "Download",
+  "voiceSizeMb": "{size} MB",
+  "@voiceSizeMb": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "voiceHasFajr": "Own Fajr adhan",
+  "voiceRemove": "Remove download",
+  "voiceDownloading": "Downloading…",
+  "voiceDownloadFailed": "The voice didn't download. Check your connection and try again.",
+  "voiceNeedsAndroid10": "Downloading voices needs Android 10 or later.",
+  "voiceCredit": "{author} · {licence}",
+  "@voiceCredit": {
+    "placeholders": {
+      "author": {
+        "type": "String"
+      },
+      "licence": {
+        "type": "String"
+      }
+    }
+  }
 }

@@ -520,6 +520,8 @@ class SettingsView extends StatelessWidget {
   static String _muezzinName(BuildContext context, Muezzin m) =>
       m == Muezzins.standard
       ? context.l10n.muezzinDefault
+      : m.downloaded
+      ? (context.isArabic ? m.nameAr : m.nameEn)
       : m.isCustom
       ? [
           context.l10n.customAdhanTitle,

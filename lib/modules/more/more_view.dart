@@ -275,6 +275,8 @@ class _AboutView extends StatelessWidget {
       ('99 Names', 'api.aladhan.com'),
       ('Prayer times', 'adhan (computed on the device)'),
       ('Quran font', 'Amiri Quran — SIL Open Font License'),
+      ('Adhan', 'Beautiful adhan.ogg by Adam-synagda and Adhan.ogg — CC0, Wikimedia Commons'),
+      ('Adhan downloads', 'Asim Javed — CC0 1.0; Doha, Qatar recordings — Public Domain Mark 1.0; both via archive.org'),
     ];
 
     return Scaffold(
