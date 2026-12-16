@@ -300,6 +300,9 @@ class _LayoutViewState extends State<LayoutView>
 
   @override
   Widget build(BuildContext context) {
+    // Read above the Scaffold, which hides them from its body.
+    final systemBottom = MediaQuery.paddingOf(context).bottom;
+    final systemViewBottom = MediaQuery.viewPaddingOf(context).bottom;
     return PopScope(
       // A single PopScope for the whole layout: IndexedStack keeps offstage
       // tabs mounted, so one per tab would all register at once and a hidden
@@ -310,26 +313,47 @@ class _LayoutViewState extends State<LayoutView>
         selectTab: _selectTab,
         openSura: _openSura,
         child: Scaffold(
-          body: FadeTransition(
-            opacity: _tabOpacity,
-            child: IndexedStack(
-              index: _selectedIndex,
-              children: [
-                for (var i = 0; i < _roots.length; i++)
-                  if (_visited[i])
-                    // Hidden tabs stay built but still: no animations, and
-                    // their listeners know they are not the one on screen.
-                    TickerMode(
-                      enabled: i == _selectedIndex,
-                      child: TabNavigator(
-                        navigatorKey: _navKeys[i],
-                        observer: _observers[i],
-                        root: _roots[i],
-                      ),
-                    )
-                  else
-                    const SizedBox.shrink(),
-              ],
+          body: ValueListenableBuilder<bool>(
+            valueListenable: FocusMode.on,
+            // With a bottom bar set, the Scaffold takes the system navigation
+            // bar's inset away from the body. While reading full screen the
+            // tab bar is gone, so give the inset back, or the reader's own
+            // bottom bar would sit under the phone's back and home buttons.
+            builder: (context, focused, body) {
+              final data = MediaQuery.of(context);
+              return MediaQuery(
+                data: focused
+                    ? data.copyWith(
+                        padding: data.padding.copyWith(bottom: systemBottom),
+                        viewPadding: data.viewPadding.copyWith(
+                          bottom: systemViewBottom,
+                        ),
+                      )
+                    : data,
+                child: body!,
+              );
+            },
+            child: FadeTransition(
+              opacity: _tabOpacity,
+              child: IndexedStack(
+                index: _selectedIndex,
+                children: [
+                  for (var i = 0; i < _roots.length; i++)
+                    if (_visited[i])
+                      // Hidden tabs stay built but still: no animations, and
+                      // their listeners know they are not the one on screen.
+                      TickerMode(
+                        enabled: i == _selectedIndex,
+                        child: TabNavigator(
+                          navigatorKey: _navKeys[i],
+                          observer: _observers[i],
+                          root: _roots[i],
+                        ),
+                      )
+                    else
+                      const SizedBox.shrink(),
+                ],
+              ),
             ),
           ),
           bottomNavigationBar: ValueListenableBuilder<bool>(

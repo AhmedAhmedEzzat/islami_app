@@ -11,9 +11,14 @@ import '../../../../core/utils/l10n_ext.dart';
 /// The reader's "Aa" sheet: paper colour, page brightness, night paper
 /// after Isha and the text size, all changed without leaving the page.
 class ReadingSheet extends StatelessWidget {
-  const ReadingSheet({super.key, required this.cubit});
+  const ReadingSheet({super.key, required this.cubit, this.onShowGuide});
 
   final SettingsCubit cubit;
+
+  /// Opens the guide to reading the tafsir.
+  final VoidCallback? onShowGuide;
+
+  static const Key guideKey = Key('reading-guide');
 
   static const Key nightAfterIshaKey = Key('reading-night-after-isha');
   static const Key brightnessKey = Key('reading-brightness');
@@ -150,6 +155,14 @@ class ReadingSheet extends StatelessWidget {
                       const Icon(Icons.text_increase),
                     ],
                   ),
+                  if (onShowGuide != null)
+                    ListTile(
+                      key: guideKey,
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.help_outline),
+                      title: Text(l10n.readerGuideMenu),
+                      onTap: onShowGuide,
+                    ),
                 ],
               ),
             ),

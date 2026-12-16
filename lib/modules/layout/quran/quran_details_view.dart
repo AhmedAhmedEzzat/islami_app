@@ -38,6 +38,8 @@ import '../../../core/utils/app_format.dart';
 import '../../../core/utils/l10n_ext.dart';
 import '../../../core/services/reader_prefs.dart';
 
+import 'package:flutter/rendering.dart' show RenderProxyBox;
+
 /// Which failure occurred, so the message can be localized at render time
 /// rather than baked into state as English.
 enum _Err { noSura, loadFailed }
@@ -47,6 +49,12 @@ class QuranDetailsView extends StatefulWidget {
 
   /// The "Aa" button that opens the reading sheet.
   static const Key readingKey = Key('quran-reading-settings');
+
+  /// The Tafsir button in the reader's top bar.
+  static const Key tafsirKey = Key('quran-reader-tafsir');
+
+  /// The guide to reading the tafsir, shown once and from the menu.
+  static const Key guideKey = Key('quran-reader-guide');
 
   const QuranDetailsView({super.key});
 
@@ -78,6 +86,25 @@ class _QuranDetailsViewState extends State<QuranDetailsView> {
   /// print.
   bool _focused = false;
 
+  /// How tall the floating bars are, so the page sits between them and no
+  /// line is hidden. Kept while the bars are hidden, so tapping the page
+  /// does not move the text.
+  double? _topBarHeight;
+  double? _bottomBarHeight;
+
+  void _onBarSize(bool top, Size size) {
+    if (_focused) return;
+    final old = top ? _topBarHeight : _bottomBarHeight;
+    if (old != null && (old - size.height).abs() < 0.5) return;
+    setState(() {
+      if (top) {
+        _topBarHeight = size.height;
+      } else {
+        _bottomBarHeight = size.height;
+      }
+    });
+  }
+
   void _setFocused(bool on) {
     setState(() => _focused = on);
     SystemChrome.setEnabledSystemUIMode(
@@ -107,15 +134,39 @@ class _QuranDetailsViewState extends State<QuranDetailsView> {
     super.dispose();
   }
 
-  /// Tells the reader once that a tap on the page hides the bars.
-  void _maybeShowFocusHint() {
-    if (LocalStorageServices.getBool(PrefsKeys.focusHintShown) ?? false) return;
-    LocalStorageServices.setBool(PrefsKeys.focusHintShown, true);
+  /// Shows the reader's guide the first time a mushaf page opens: how to
+  /// read the tafsir and how to read full screen.
+  void _maybeShowGuide() {
+    if (LocalStorageServices.getBool(PrefsKeys.readerGuideShown) ?? false) {
+      return;
+    }
+    LocalStorageServices.setBool(PrefsKeys.readerGuideShown, true);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(context.l10n.focusHint)));
+      if (mounted) _showGuide();
     });
+  }
+
+  Future<void> _showGuide() async {
+    final tryIt = await showDialog<bool>(
+      context: context,
+      builder: (context) => const _ReaderGuide(),
+    );
+    if (tryIt == true && mounted) await _openPageTafsir();
+  }
+
+  /// The tafsir of the verse being recited when it is on this page, or else
+  /// of the page's first verse; the sheet then steps on verse by verse.
+  Future<void> _openPageTafsir() async {
+    final layout = _layout;
+    if (layout == null) return;
+    final player = context.read<QuranPlayerCubit>().state;
+    final playing = int.tryParse(player.suraId ?? '');
+    final ayah = player.ayah ?? 0;
+    if (playing != null && ayah > 0) {
+      final ref = VerseRef(playing, ayah);
+      if (layout.pageOf(ref) == _page) return _openVerse(ref);
+    }
+    return _openVerse(layout.firstWord(_page).verse);
   }
 
   @override
@@ -169,7 +220,7 @@ class _QuranDetailsViewState extends State<QuranDetailsView> {
       // The opening page is read as much as any page turned to.
       if (context.read<SettingsCubit>().state.mushafView) {
         _noteKhatma(_page, null);
-        _maybeShowFocusHint();
+        _maybeShowGuide();
       }
     } catch (e) {
       if (!mounted) return;
@@ -302,10 +353,14 @@ class _QuranDetailsViewState extends State<QuranDetailsView> {
   /// brightness, night after Isha, and the text size.
   Future<void> _openReadingSheet() async {
     final cubit = context.read<SettingsCubit>();
-    await showFittedSheet<void>(
+    final guide = await showFittedSheet<bool>(
       context,
-      builder: (context) => ReadingSheet(cubit: cubit),
+      builder: (context) => ReadingSheet(
+        cubit: cubit,
+        onShowGuide: () => Navigator.pop(context, true),
+      ),
     );
+    if (guide == true && mounted) await _showGuide();
   }
 
   Future<void> _askForPage() async {
@@ -441,7 +496,28 @@ class _QuranDetailsViewState extends State<QuranDetailsView> {
           body: Stack(
             children: [
               Positioned.fill(
-                child: SafeArea(child: _Dimmed(child: _buildMushaf())),
+                child: _Dimmed(
+                  child: ValueListenableBuilder<int>(
+                    // Night after Isha can change the paper too.
+                    valueListenable: ReaderPrefs.changes,
+                    builder: (context, _, page) => ColoredBox(
+                      color: mushafPaperColor(context),
+                      child: page,
+                    ),
+                    child: Padding(
+                      padding: EdgeInsets.only(
+                        top: _topBarHeight ?? _barEstimate(context, true),
+                        bottom:
+                            _bottomBarHeight ?? _barEstimate(context, false),
+                      ),
+                      child: SafeArea(
+                        top: false,
+                        bottom: false,
+                        child: _buildMushaf(),
+                      ),
+                    ),
+                  ),
+                ),
               ),
               PositionedDirectional(
                 top: 0,
@@ -450,6 +526,7 @@ class _QuranDetailsViewState extends State<QuranDetailsView> {
                 child: _FloatingBar(
                   shown: shown,
                   fromTop: true,
+                  onSize: (size) => _onBarSize(true, size),
                   child: Row(
                     children: [
                       IconButton(
@@ -486,10 +563,20 @@ class _QuranDetailsViewState extends State<QuranDetailsView> {
                           ),
                         ),
                       ),
-                      IconButton(
-                        tooltip: l10n.goToPage,
-                        icon: const Icon(Icons.find_in_page_outlined),
-                        onPressed: _askForPage,
+                      Tooltip(
+                        message: l10n.tafsirButtonTooltip,
+                        child: TextButton.icon(
+                          key: QuranDetailsView.tafsirKey,
+                          onPressed: _openPageTafsir,
+                          style: TextButton.styleFrom(
+                            visualDensity: VisualDensity.compact,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.sm,
+                            ),
+                          ),
+                          icon: const Icon(Icons.menu_book_outlined, size: 20),
+                          label: Text(l10n.tafsirButton),
+                        ),
                       ),
                       IconButton(
                         key: QuranDetailsView.readingKey,
@@ -501,9 +588,18 @@ class _QuranDetailsViewState extends State<QuranDetailsView> {
                         tooltip: l10n.moreOptions,
                         onSelected: (choice) => switch (choice) {
                           0 => _switchView(false),
+                          2 => _askForPage(),
+                          3 => _showGuide(),
                           _ => _sharePage(sura),
                         },
                         itemBuilder: (context) => [
+                          PopupMenuItem(
+                            value: 2,
+                            child: ListTile(
+                              leading: const Icon(Icons.find_in_page_outlined),
+                              title: Text(l10n.goToPage),
+                            ),
+                          ),
                           PopupMenuItem(
                             value: 0,
                             child: ListTile(
@@ -516,6 +612,13 @@ class _QuranDetailsViewState extends State<QuranDetailsView> {
                             child: ListTile(
                               leading: const Icon(Icons.share_outlined),
                               title: Text(l10n.sharePage),
+                            ),
+                          ),
+                          PopupMenuItem(
+                            value: 3,
+                            child: ListTile(
+                              leading: const Icon(Icons.help_outline),
+                              title: Text(l10n.readerGuideMenu),
                             ),
                           ),
                         ],
@@ -531,6 +634,7 @@ class _QuranDetailsViewState extends State<QuranDetailsView> {
                 child: _FloatingBar(
                   shown: shown,
                   fromTop: false,
+                  onSize: (size) => _onBarSize(false, size),
                   padding: EdgeInsets.zero,
                   child: QuranPlayerBar(sura: sura, floating: true),
                 ),
@@ -540,6 +644,12 @@ class _QuranDetailsViewState extends State<QuranDetailsView> {
         ),
       ),
     );
+  }
+
+  /// A first guess at a bar's height, for the frame before it is measured.
+  double _barEstimate(BuildContext context, bool top) {
+    final insets = MediaQuery.viewPaddingOf(context);
+    return top ? insets.top + 72 : insets.bottom + 80;
   }
 
   /// "Page 293 · Juz 15" for the floating bar.
@@ -711,6 +821,7 @@ class _FloatingBar extends StatelessWidget {
     required this.shown,
     required this.fromTop,
     required this.child,
+    this.onSize,
     this.padding = const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
   });
 
@@ -719,10 +830,13 @@ class _FloatingBar extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
 
+  /// The bar's full height, system inset included, after each layout.
+  final ValueChanged<Size>? onSize;
+
   @override
   Widget build(BuildContext context) {
     final reduce = MediaQuery.disableAnimationsOf(context);
-    return SafeArea(
+    final bar = SafeArea(
       top: fromTop,
       bottom: !fromTop,
       child: IgnorePointer(
@@ -750,6 +864,91 @@ class _FloatingBar extends StatelessWidget {
           ),
         ),
       ),
+    );
+    final report = onSize;
+    return report == null ? bar : _SizeReporter(onSize: report, child: bar);
+  }
+}
+
+/// Tells its owner its size after layout, when it changes.
+class _SizeReporter extends SingleChildRenderObjectWidget {
+  const _SizeReporter({required this.onSize, required super.child});
+
+  final ValueChanged<Size> onSize;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderSizeReporter(onSize);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderSizeReporter renderObject,
+  ) => renderObject.onSize = onSize;
+}
+
+class _RenderSizeReporter extends RenderProxyBox {
+  _RenderSizeReporter(this.onSize);
+
+  ValueChanged<Size> onSize;
+  Size? _last;
+
+  @override
+  void performLayout() {
+    super.performLayout();
+    if (size == _last) return;
+    _last = size;
+    final reported = size;
+    WidgetsBinding.instance.addPostFrameCallback((_) => onSize(reported));
+  }
+}
+
+/// How to read the tafsir and how to read full screen, in three lines.
+class _ReaderGuide extends StatelessWidget {
+  const _ReaderGuide();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    Widget step(IconData icon, String text) => Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.md),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          CircleAvatar(
+            radius: 18,
+            backgroundColor: context.colors.primaryContainer,
+            foregroundColor: context.colors.onPrimaryContainer,
+            child: Icon(icon, size: 20),
+          ),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(child: Text(text, style: context.texts.bodyMedium)),
+        ],
+      ),
+    );
+    return AlertDialog(
+      key: QuranDetailsView.guideKey,
+      icon: const Icon(Icons.menu_book_outlined),
+      title: Text(l10n.readerGuideTitle),
+      scrollable: true,
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          step(Icons.touch_app_outlined, l10n.readerGuideHold),
+          step(Icons.auto_stories_outlined, l10n.readerGuideButton),
+          step(Icons.fullscreen, l10n.readerGuideTap),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context, false),
+          child: Text(l10n.readerGuideDone),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, true),
+          child: Text(l10n.readerGuideTry),
+        ),
+      ],
     );
   }
 }

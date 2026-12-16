@@ -227,6 +227,10 @@ class MadaniMushafState extends State<MadaniMushaf> {
   }
 }
 
+/// The paper colour the page is printed on now, for the reader to fill the
+/// space round the page with.
+Color mushafPaperColor(BuildContext context) => _Paper.of(context).paper;
+
 /// The colours of the printed page, for day and night.
 @immutable
 class _Paper {
@@ -419,13 +423,25 @@ class MushafSheet extends StatelessWidget {
       child: Row(
         textDirection: TextDirection.rtl,
         children: [
+          // Each head gives way on a narrow screen rather than overflow.
           if (meta != null)
-            Text(juzName(meta.juzOf(firstWord.verse)), style: head),
+            Flexible(
+              child: Text(
+                juzName(meta.juzOf(firstWord.verse)),
+                style: head,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
           const Spacer(),
           if (meta != null)
-            Text(
-              'سورة ${_plainName(meta.sura(lastText.sura).nameAr)}',
-              style: head,
+            Flexible(
+              child: Text(
+                'سورة ${_plainName(meta.sura(lastText.sura).nameAr)}',
+                style: head,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
         ],
       ),

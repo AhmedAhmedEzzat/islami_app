@@ -63,6 +63,9 @@ abstract final class PrefsKeys {
   // saw the old one are told once more.
   static const String focusHintShown = 'quran.focusHintShown.v2';
 
+  /// The reader's guide to tafsir and full-screen reading, shown once.
+  static const String readerGuideShown = 'quran.readerGuideShown.v1';
+
   /// The tafsir the reader last chose in the verse sheet.
   static const String lastTafsir = 'quran.lastTafsir';
 

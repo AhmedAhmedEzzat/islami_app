@@ -20,6 +20,9 @@ class QuranPlayerBar extends StatelessWidget {
 
   final SuraDataModel sura;
 
+  /// The round play and pause button.
+  static const Key playKey = Key('quran-player-play');
+
   /// Inside the reader's floating card, which draws its own background.
   final bool floating;
 
@@ -119,6 +122,7 @@ class QuranPlayerBar extends StatelessWidget {
                       icon: const Icon(Icons.skip_previous),
                     ),
                     IconButton.filled(
+                      key: playKey,
                       tooltip: isThis && state.isPlaying
                           ? context.l10n.pauseRecitation
                           : context.l10n.playRecitation,

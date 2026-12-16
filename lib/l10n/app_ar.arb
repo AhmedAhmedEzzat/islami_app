@@ -703,5 +703,14 @@
   "pageBrightness": "إضاءة الصفحة",
   "nightAfterIsha": "ليلي تلقائياً بعد العشاء",
   "nightAfterIshaHint": "تصبح الصفحة داكنة من العشاء حتى الفجر حسب مواقيت صلاتك.",
-  "sharePage": "مشاركة هذه الصفحة"
+  "sharePage": "مشاركة هذه الصفحة",
+  "tafsirButton": "تفسير",
+  "tafsirButtonTooltip": "تفسير آيات هذه الصفحة",
+  "readerGuideTitle": "كيف تقرأ التفسير",
+  "readerGuideHold": "اضغط مطولاً على أي آية لقراءة تفسيرها وترجمتها والمزيد.",
+  "readerGuideButton": "أو اضغط «تفسير» في الأعلى لتقرأ تفسير آيات هذه الصفحة آية بعد آية.",
+  "readerGuideTap": "المس الصفحة لإخفاء الأشرطة والقراءة بملء الشاشة، والمسها مرة أخرى لإظهارها.",
+  "readerGuideTry": "جرّبه الآن",
+  "readerGuideDone": "فهمت",
+  "readerGuideMenu": "كيف تقرأ التفسير"
 }

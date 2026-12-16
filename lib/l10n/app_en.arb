@@ -1470,5 +1470,14 @@
   "pageBrightness": "Page brightness",
   "nightAfterIsha": "Night paper after Isha",
   "nightAfterIshaHint": "The page turns dark from Isha until Fajr, by your prayer times.",
-  "sharePage": "Share this page"
+  "sharePage": "Share this page",
+  "tafsirButton": "Tafsir",
+  "tafsirButtonTooltip": "Tafsir of the verses on this page",
+  "readerGuideTitle": "How to read the tafsir",
+  "readerGuideHold": "Touch and hold any verse to read its tafsir, translation and more.",
+  "readerGuideButton": "Or press Tafsir at the top to read the verses on this page, one after another.",
+  "readerGuideTap": "Tap the page to hide the bars and read full screen. Tap again to bring them back.",
+  "readerGuideTry": "Try it now",
+  "readerGuideDone": "Got it",
+  "readerGuideMenu": "How to read the tafsir"
 }
