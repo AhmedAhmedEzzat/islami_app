@@ -536,7 +536,7 @@
   "eveningAzkarNow": "Evening adhkar",
   "aboutTitle": "About Sakina",
   "aboutSources": "Sources",
-  "shareApp": "Share the app",
+  "shareApp": "Share Sakina",
   "version": "Version {v}",
   "@version": {
     "placeholders": {
@@ -561,7 +561,15 @@
       }
     }
   },
-  "shareAppText": "Sakina — a quiet companion for Quran, dhikr and prayer.",
+  "shareAppText": "Sakina, a quiet companion for Quran, dhikr and prayer. Download the test version for Android: {link}",
+  "shareAppSubtitle": "Send the download link to family and friends",
+  "@shareAppText": {
+    "placeholders": {
+      "link": {
+        "type": "String"
+      }
+    }
+  },
   "nawawiSection": "An-Nawawi's Forty",
   "ibnRajabSection": "Ibn Rajab's additions",
   "hadethNumber": "Hadith {number}",
