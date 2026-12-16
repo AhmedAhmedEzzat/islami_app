@@ -149,6 +149,13 @@ void main() {
     expect(cubit.state.customFajrAdhan, _fajr);
     expect(find.text('Makkah fajr'), findsOneWidget);
 
+    // Every voice can be heard from its own row: the bundled ones and both
+    // of the user's recordings.
+    expect(find.byTooltip('Listen'), findsNWidgets(Muezzins.all.length + 2));
+    for (final m in Muezzins.all) {
+      expect(find.byKey(Key('adhan-preview-${m.id}')), findsOneWidget);
+    }
+
     // Back to a bundled voice keeps the recording for later.
     await tester.tap(find.text('Short adhan'));
     await tester.pumpAndSettle();

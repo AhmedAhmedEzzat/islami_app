@@ -31,6 +31,9 @@ class SettingsView extends StatelessWidget {
 
   const SettingsView({super.key});
 
+  static const pauseTodayKey = Key('settings-pause-today');
+  static const batteryKey = Key('settings-battery');
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -46,7 +49,7 @@ class SettingsView extends StatelessWidget {
             padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
             children: [
               SettingsSection(
-                title: l10n.generalSection,
+                title: l10n.appearanceSection,
                 icon: Icons.palette_outlined,
                 children: [
                   SettingsLabel(l10n.themeLabel),
@@ -357,6 +360,20 @@ class SettingsView extends StatelessWidget {
                   // the switch above is on, so they are shown only then
                   // instead of as a long greyed-out list.
                   if (notificationsOn) ...[
+                    // The one switch people reach for on a busy or a hard
+                    // day, so it sits first rather than a screen deeper.
+                    SwitchListTile(
+                      key: pauseTodayKey,
+                      value: state.remindersPausedToday(DateTime.now()),
+                      title: Text(l10n.pauseTodaySetting),
+                      subtitle: Text(l10n.pauseTodaySubtitle),
+                      secondary: const Icon(
+                        Icons.notifications_paused_outlined,
+                      ),
+                      onChanged: (on) => on
+                          ? cubit.pauseRemindersToday()
+                          : cubit.resumeReminders(),
+                    ),
                     ListTile(
                       leading: const Icon(Icons.volume_up_outlined),
                       title: Text(l10n.prayerSoundSetting),
@@ -437,12 +454,22 @@ class SettingsView extends StatelessWidget {
                         await PrayerNotificationService.showTest(
                           locale: locale,
                           sound: state.prayerSound,
-                          muezzin:
-                              await NotificationRefresh.playableMuezzin(state),
+                          muezzin: await NotificationRefresh.playableMuezzin(
+                            state,
+                          ),
                         );
                       },
                     ),
                   ],
+                  if (notificationsOn && BatteryCheck.supported)
+                    ListTile(
+                      key: batteryKey,
+                      leading: const Icon(Icons.battery_saver_outlined),
+                      title: Text(l10n.setupBatteryTitle),
+                      subtitle: Text(l10n.settingsBatterySubtitle),
+                      trailing: const Icon(Icons.open_in_new),
+                      onTap: BatteryCheck.openSettings,
+                    ),
                   ListTile(
                     leading: const Icon(Icons.help_outline),
                     title: Text(l10n.adhanHelpTitle),
@@ -481,17 +508,22 @@ class SettingsView extends StatelessWidget {
         _ => context.l10n.highLatMiddle,
       };
 
-  static String _paperLabel(BuildContext context, MushafPaper paper) => switch (paper) {
-    MushafPaper.auto => context.l10n.paperAuto,
-    MushafPaper.white => context.l10n.paperWhite,
-    MushafPaper.sepia => context.l10n.paperSepia,
-    MushafPaper.night => context.l10n.paperNight,
-  };
+  static String _paperLabel(BuildContext context, MushafPaper paper) =>
+      switch (paper) {
+        MushafPaper.auto => context.l10n.paperAuto,
+        MushafPaper.white => context.l10n.paperWhite,
+        MushafPaper.sepia => context.l10n.paperSepia,
+        MushafPaper.night => context.l10n.paperNight,
+      };
 
-  static String _muezzinName(BuildContext context, Muezzin m) => m == Muezzins.standard
+  static String _muezzinName(BuildContext context, Muezzin m) =>
+      m == Muezzins.standard
       ? context.l10n.muezzinDefault
       : m.isCustom
-      ? [context.l10n.customAdhanTitle, if (m.nameEn.isNotEmpty) m.nameEn].join(' · ')
+      ? [
+          context.l10n.customAdhanTitle,
+          if (m.nameEn.isNotEmpty) m.nameEn,
+        ].join(' · ')
       : (context.isArabic ? m.nameAr : m.nameEn);
 
   static String _prayerSoundLabel(BuildContext context, PrayerSound sound) =>
@@ -544,7 +576,10 @@ class SettingsView extends StatelessWidget {
               onPressed: BatteryCheck.openSettings,
               child: Text(l10n.adhanHelpBatteryOpen),
             ),
-          FilledButton(onPressed: () => Navigator.pop(context), child: Text(l10n.ok)),
+          FilledButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(l10n.ok),
+          ),
         ],
       ),
     );

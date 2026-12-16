@@ -145,6 +145,10 @@ void main() {
     await tester.tap(_tab('More'));
     await _settle(tester);
     expect(find.byType(MoreView), findsOneWidget);
+    // Grouped by what people come for.
+    for (final heading in ['Every day', 'Keep track', 'Tools']) {
+      expect(find.text(heading), findsOneWidget);
+    }
 
     await tester.binding.handlePopRoute();
     await _settle(tester);
@@ -159,6 +163,9 @@ void main() {
     await _settle(tester);
 
     await tester.tap(_tab('More'));
+    await _settle(tester);
+    // Radio is in the Tools group, below the fold on a phone.
+    await tester.ensureVisible(find.text('Quran Radio'));
     await _settle(tester);
     await tester.tap(find.text('Quran Radio'));
     await _settle(tester);

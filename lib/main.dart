@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:audio_session/audio_session.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
@@ -90,6 +92,20 @@ void _reschedule(SettingsState state) {
   NotificationRefresh.reschedule(state, _effectiveLocale(state));
 }
 
+Timer? _rescheduleTimer;
+
+/// Settings can change several times a second (a minute stepper tapped five
+/// times, a run of switches), and each change used to rebuild the whole
+/// notification schedule. Waiting for a short pause does it once, with the
+/// last state.
+void _rescheduleSoon(SettingsState state) {
+  _rescheduleTimer?.cancel();
+  _rescheduleTimer = Timer(
+    const Duration(milliseconds: 500),
+    () => _reschedule(state),
+  );
+}
+
 class SakinaApp extends StatelessWidget {
   const SakinaApp({
     super.key,
@@ -158,7 +174,7 @@ class SakinaApp extends StatelessWidget {
             a.dailyReminderLimit != b.dailyReminderLimit ||
             a.remindersPausedOn != b.remindersPausedOn ||
             !setEquals(a.sunnahAlerts, b.sunnahAlerts),
-        listener: (_, state) => _reschedule(state),
+        listener: (_, state) => _rescheduleSoon(state),
         child: BlocBuilder<SettingsCubit, SettingsState>(
           // The app itself only follows the language and the theme. Rebuilding
           // it for every other setting (a text size slider sends one per
