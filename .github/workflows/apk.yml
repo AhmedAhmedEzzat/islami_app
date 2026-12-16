@@ -1,6 +1,6 @@
 name: Android APK
 
-# Builds an installable release APK for testing on a phone. Run it by hand
+# Builds installable release APKs for testing on a phone. Run it by hand
 # from the Actions tab, or push to a claude/ branch. The APK is kept as a
 # workflow artifact and published as a pre-release, so it can be downloaded
 # straight onto the phone.
@@ -66,8 +66,12 @@ jobs:
             echo "keyPassword=${KEY_PASSWORD:-$KEYSTORE_PASSWORD}"
           } > android/key.properties
 
-      - name: Build APK
-        run: flutter build apk --release
+      # One APK per processor type instead of one carrying all three: each is
+      # under half the size. arm64 fits almost every phone sold since 2017;
+      # arm32 is for older and very cheap ones. Google Play gets the app
+      # bundle and sends each phone only its own part.
+      - name: Build APKs
+        run: flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64
 
       - name: Build app bundle for Google Play
         if: env.HAS_UPLOAD_KEY == 'true'
@@ -77,9 +81,11 @@ jobs:
         id: out
         run: |
           short=$(git rev-parse --short HEAD)
-          apk="sakina-${short}.apk"
-          mv build/app/outputs/flutter-apk/app-release.apk "$apk"
-          files="$apk"
+          out=build/app/outputs/flutter-apk
+          mv "$out/app-arm64-v8a-release.apk" "sakina-${short}-arm64.apk"
+          mv "$out/app-armeabi-v7a-release.apk" "sakina-${short}-arm32.apk"
+          ls -l sakina-*.apk
+          files="sakina-${short}-arm64.apk sakina-${short}-arm32.apk"
           if [ "$HAS_UPLOAD_KEY" = "true" ]; then
             aab="sakina-${short}.aab"
             mv build/app/outputs/bundle/release/app-release.aab "$aab"
@@ -116,5 +122,5 @@ jobs:
               --target "${{ github.sha }}" \
               --prerelease \
               --title "Test build $TAG" \
-              --notes "Release build from ${{ github.ref_name }} at ${{ github.sha }} for testing. $SIGNED"
+              --notes "Release build from ${{ github.ref_name }} at ${{ github.sha }} for testing. Most phones need the arm64 APK; the arm32 one is for older phones. $SIGNED"
           fi

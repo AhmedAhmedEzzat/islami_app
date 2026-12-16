@@ -14,7 +14,7 @@ The bottom bar is **Home · Quran · Prayer · Adhkar · More**.
 | **Home** | A greeting with today's Hijri and Gregorian dates; one card with the next prayer, a live countdown and all five of today's times; at most one notice (Ramadan's Imsak and Iftar during Ramadan, otherwise an invitation to turn the reminders on, otherwise a fasting day coming up); four quick actions (Qibla, the morning or evening adhkar, tasbeh, duas); one Quran card (the **khatma** while one is under way, otherwise *continue reading*); and the **verse of the day** or **hadith of the day**. Cards ease in one after another when Home opens. |
 | **Quran** | All 114 suras plus Juz and hizb-quarter indexes, **reading stats** (pages today, this week and the streak), bookmarks, and **full-text search** in Arabic (diacritics-insensitive) and English. The Quran opens as the **printed Madinah mushaf**: all 604 pages, 15 lines each, every page starting and ending on the same word as the print, with the juz and sura at the head, framed sura titles, hizb-quarter marks in the margin and the page number at the foot. Pages turn right to left straight through from one sura to the next, and you can jump to any page. Choose the **paper**: automatic, white, sepia or night. Tap the page to read **full screen**; on a tablet or in landscape it shows **two facing pages** like an open book. For larger text, switch to the **flowing view**, which reflows the sura at any size. Your place is remembered in both. Tap a verse for **tafsir** (Al-Muyassar, Al-Jalalayn), the English translation, bookmarking, copying, **sharing as an image**, a **highlighter** (five colours, shown on the page) and a **personal note**; the Bookmarks tab lists bookmarks and notes and highlights. A **memorisation tracker** (More > Memorisation) marks suras as being learnt or memorised, shows the share of the Quran known by heart, and schedules **spaced revision**: the next day, then after 2, 4, 7, 14 and 30 days while it goes well, and the next day again after a hard one. Recitation by 12 reciters plays verse by verse, highlights the verse being recited, and can repeat a verse or the sura. For **memorising**, each verse can be repeated 2 to 10 times before the next, and a **passage** (from one verse to another) can be looped 2 to 20 times. Recitation **plays on into the next sura** (or stops, as you choose), and a **sleep timer** (15 to 90 minutes, or the end of the sura) stops it and the radio by itself. The **Listen** screen (headphones on the Quran tab, or More) plays any sura with any reciter, carrying on in the now-playing bar. Any sura, or the whole Quran, can be **downloaded per reciter** for offline listening, from there or the player bar; downloaded verses play from the phone, with the same highlighting and page-following. Both tafsirs can be **saved for offline reading** from Settings. Sajda verses are marked. |
 | **Prayer** | Prayer times for your location or a city you pick: 12 calculation methods, Shafi'i/Hanafi Asr, high-latitude rules and per-prayer minute adjustments. Day-by-day browsing, a monthly timetable (shareable as text), a **Qibla compass**, a **prayer tracker** with a streak, the last 30 days per prayer and a **qada counter** for missed prayers and fasts to make up, and adhkar shortcuts. |
-| **Adhkar** | The full **Hisn al-Muslim** (132 chapters, 267 adhkar) with counters, plus the **tasbeh**: a progress ring, the three classic dhikr and your own, a target of 33, 99, 100 or 1000, rounds, today's total, undo, haptics and a confirmed reset. |
+| **Adhkar** | The full **Hisn al-Muslim** (132 chapters, 267 adhkar) with counters, each dhikr marked with its number in the book so it can be looked up, plus the **tasbeh**: a progress ring, the three classic dhikr and your own, a target of 33, 99, 100 or 1000, rounds, today's total, undo, haptics and a confirmed reset. |
 | **More** | The **khatma planner** (finish the Quran in 7 to 90 days, with today's pages and progress), the **daily good-deeds checklist** (adhkar, Quran, sunnah prayers, witr, charity, or your own, with a streak), **Hadith**: An-Nawawi's Forty with Ibn Rajab's 8 additions, and the **Forty Hadith Qudsi**, in Arabic and English (search and favourites), Duas from the Quran (Rabbana and the prophets' supplications), the **99 Names of Allah** with flashcards and a quiz to learn them (their meanings, or in Arabic their order), **Quran radio** (10 live stations), the **Islamic calendar** with occasions, White Days and a **Hijri ⇄ Gregorian date converter**, Qibla, prayer tracker, Listen and download, Settings, Rate, About and Share. |
 
 **First run** ends with a setup page that sets your location and turns on the adhan,
@@ -270,6 +270,22 @@ match. Everywhere else the package's times are used unchanged.
 Android 14 does not grant exact alarms by default. The app asks, and if refused
 it falls back to inexact alarms, which may arrive a few minutes late. Samsung's
 battery optimisation can also delay alarms for apps it considers idle.
+
+## Privacy
+
+More > **Your privacy** says in plain words what the app does with the
+reader's data: no ads, no analytics or tracking, no account, prayer times and
+the Qibla worked out on the phone, and the internet used only for recitation,
+radio and tafsir. Every line there has to stay true of the code, so a library
+that reports anything means changing that page first.
+
+## Test builds
+
+Every push to a `claude/` branch runs **Actions > Android APK**, which
+publishes a pre-release with two APKs: `sakina-<commit>-arm64.apk` for almost
+every phone and `sakina-<commit>-arm32.apk` for older ones. Each holds the
+code for one kind of processor, so it is under half the size of the single APK
+built before.
 
 ## Permissions
 

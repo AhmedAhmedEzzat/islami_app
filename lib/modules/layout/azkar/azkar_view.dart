@@ -27,6 +27,7 @@ class AzkarView extends StatefulWidget {
 
   static Key cardKey(int zikrId) => ValueKey('zikr-card-$zikrId');
   static Key counterKey(int zikrId) => ValueKey('zikr-counter-$zikrId');
+  static Key referenceKey(int zikrId) => ValueKey('zikr-reference-$zikrId');
 
   @override
   State<AzkarView> createState() => _AzkarViewState();
@@ -221,7 +222,7 @@ class _AzkarViewState extends State<AzkarView> {
     // their own in the book.
     final title = _chapter!.title;
     final source = title.isEmpty ? '' : '$title · ';
-    return '${zikr.text}\n\n$source${context.l10n.hisnTitle}';
+    return '${zikr.text}\n\n$source${context.l10n.zikrReference(zikr.id)}';
   }
 
   Future<void> _pickFontScale() async {
@@ -458,7 +459,15 @@ class _ZikrCard extends StatelessWidget {
                     textAlign: TextAlign.justify,
                     style: _zikrStyle(context, fontScale),
                   ),
-                  const SizedBox(height: AppSpacing.md),
+                  const SizedBox(height: AppSpacing.sm),
+                  // Where it comes from, by its number in the book, so anyone
+                  // can look it up and check it.
+                  Text(
+                    l10n.zikrReference(zikr.id),
+                    key: AzkarView.referenceKey(zikr.id),
+                    style: context.texts.labelSmall?.copyWith(color: scheme.onSurfaceVariant),
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
                   Row(
                     children: [
                       IconButton(

@@ -20,6 +20,7 @@ import 'hifz_view.dart';
 import 'listen_view.dart';
 import 'duas_view.dart';
 import 'names_view.dart';
+import 'privacy_view.dart';
 import 'today_views.dart';
 
 /// Everything that is not a daily destination of its own.
@@ -172,6 +173,12 @@ class MoreView extends StatelessWidget {
                   onTap: () => SharePlus.instance.share(
                     ShareParams(text: l10n.shareAppText),
                   ),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.shield_outlined),
+                  title: Text(l10n.privacyTitle),
+                  subtitle: Text(l10n.privacySubtitle),
+                  onTap: () => push(const PrivacyView()),
                 ),
                 ListTile(
                   leading: const Icon(Icons.info_outline),
