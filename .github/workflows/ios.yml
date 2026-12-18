@@ -25,7 +25,9 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-15
+    # Xcode 26 and the iOS 26 SDK: workmanager's iOS code needs them, and
+    # Apple takes uploads only from a current Xcode.
+    runs-on: macos-26
     timeout-minutes: 60
     env:
       # Secrets cannot be tested in an `if:` directly, so these say whether
@@ -42,7 +44,9 @@ jobs:
           cache: true
 
       - name: Install dependencies
-        run: flutter pub get
+        run: |
+          xcodebuild -version
+          flutter pub get
 
       - name: Build without signing
         if: env.HAS_APPLE_KEYS != 'true' || env.TO_TESTFLIGHT != 'true'
