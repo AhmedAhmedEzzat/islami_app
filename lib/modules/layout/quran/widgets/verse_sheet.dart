@@ -35,6 +35,7 @@ class VerseSheet extends StatefulWidget {
 
   static const Key tafsirPickerKey = ValueKey('verse-sheet-tafsir-picker');
   static const Key tafsirTextKey = ValueKey('verse-sheet-tafsir-text');
+  static const Key tafsirSourceKey = ValueKey('verse-sheet-tafsir-source');
   static const Key previousKey = ValueKey('verse-sheet-previous');
   static const Key nextKey = ValueKey('verse-sheet-next');
 
@@ -71,7 +72,7 @@ class VerseSheet extends StatefulWidget {
   /// The tafsir last picked here, which the text view shows too.
   static Tafsir savedTafsir() {
     final saved = LocalStorageServices.getString(PrefsKeys.lastTafsir);
-    return Tafsir.values.firstWhere(
+    return Tafsir.available.firstWhere(
       (t) => t.name == saved,
       orElse: () => Tafsir.muyassar,
     );
@@ -255,7 +256,15 @@ class _VerseSheetState extends State<VerseSheet> {
               value: Tafsir.jalalayn,
               label: Text(l10n.tafsirJalalayn),
             ),
+            // Al-Sa'di comes as one book to save, which the web can't keep.
+            if (TafsirService.supported)
+              ButtonSegment(
+                value: Tafsir.saadi,
+                label: Text(l10n.tafsirSaadi),
+              ),
           ],
+          // Three names don't fit beside a tick on a narrow phone.
+          showSelectedIcon: false,
           selected: {_tafsir},
           onSelectionChanged: (s) => _selectTafsir(s.first),
         ),
@@ -290,12 +299,29 @@ class _VerseSheetState extends State<VerseSheet> {
                 ],
               );
             }
-            return Text(
+            final text = Text(
               list[_ayah - 1],
               key: VerseSheet.tafsirTextKey,
               textDirection: TextDirection.rtl,
               textAlign: TextAlign.justify,
               style: body?.copyWith(height: 1.9, fontSize: bodySize),
+            );
+            if (!_tafsir.wholeBook) return text;
+            // Al-Sa'di explains verses in groups, and its licence asks for
+            // the edition and source to be named with it.
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                text,
+                const SizedBox(height: AppSpacing.sm),
+                Text(
+                  l10n.tafsirSaadiSource,
+                  key: VerseSheet.tafsirSourceKey,
+                  style: context.texts.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
             );
           },
         ),
