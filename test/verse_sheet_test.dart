@@ -24,9 +24,16 @@ import 'package:sakina/l10n/gen/app_localizations.dart';
 import 'package:sakina/modules/layout/quran/widgets/verse_sheet.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'support/saadi_fixture.dart';
+
+final _saadi = saadiBookBytes();
+
 /// A tafsir response whose verse N reads "`edition` N", so a test can tell
 /// which tafsir and which verse the sheet shows.
 http.Response _tafsir(http.Request request) {
+  if (request.url.toString() == TafsirService.saadiUrl) {
+    return http.Response.bytes(_saadi, 200);
+  }
   final edition = request.url.pathSegments.last;
   return http.Response.bytes(
     utf8.encode(
@@ -58,7 +65,11 @@ void main() {
   });
   tearDown(() => dir.deleteSync(recursive: true));
 
-  Future<void> pump(WidgetTester tester, {int ayah = 5}) async {
+  Future<void> pump(
+    WidgetTester tester, {
+    int ayah = 5,
+    Locale locale = const Locale('en'),
+  }) async {
     tester.view.physicalSize = const Size(360 * 3, 800 * 3);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -75,7 +86,7 @@ void main() {
         ],
         child: MaterialApp(
           theme: AppTheme.light,
-          locale: const Locale('en'),
+          locale: locale,
           localizationsDelegates: const [
             AppLocalizations.delegate,
             GlobalMaterialLocalizations.delegate,
@@ -143,6 +154,38 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await pump(tester, ayah: 7);
     expect(tafsirShown(tester), 'ar.jalalayn 7');
+  });
+
+  testWidgets('Al-Sa\'di can be picked, and names its edition and source', (
+    tester,
+  ) async {
+    await pump(tester);
+    expect(find.byKey(VerseSheet.tafsirSourceKey), findsNothing);
+    await tester.tap(find.text("Al-Sa'di"));
+    // The whole book comes down and is split before the verse shows.
+    for (var i = 0; i < 100; i++) {
+      await settle(tester);
+      if (find.byKey(VerseSheet.tafsirTextKey).evaluate().isNotEmpty) break;
+    }
+    // Al-Baqara 5 is verse 12 of the Quran, explained with 11 in the stand-in.
+    expect(tafsirShown(tester), startsWith('تفسير الآيتين 11 و12'));
+    expect(find.byKey(VerseSheet.tafsirSourceKey), findsOneWidget);
+    expect(
+      tester.widget<Text>(find.byKey(VerseSheet.tafsirSourceKey)).data,
+      contains('quranpedia.net'),
+    );
+    expect(
+      LocalStorageServices.getString(PrefsKeys.lastTafsir),
+      Tafsir.saadi.name,
+    );
+  });
+
+  testWidgets('the three tafsir names fit a narrow phone in Arabic', (
+    tester,
+  ) async {
+    await pump(tester, locale: const Locale('ar'));
+    expect(find.text('تفسير السعدي'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }
 

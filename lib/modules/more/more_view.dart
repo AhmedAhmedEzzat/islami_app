@@ -269,6 +269,11 @@ class _AboutView extends StatelessWidget {
       ),
       ('Translation', 'Saheeh International — via api.alquran.cloud'),
       ('Tafsir', 'Al-Muyassar, Al-Jalalayn — via api.alquran.cloud'),
+      (
+        "Tafsir al-Sa'di",
+        "Taysir al-Karim al-Rahman, ed. al-Luwayhiq, Mu'assasat al-Risalah "
+            '(1st ed. 2000) — via quranpedia.net',
+      ),
       ('Recitation', 'everyayah.com'),
       ('Radio', 'mp3quran.net (Qurango)'),
       ('Adhkar', 'Hisn al-Muslim — hisnmuslim.com'),

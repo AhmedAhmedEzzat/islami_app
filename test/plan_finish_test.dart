@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
@@ -163,6 +164,7 @@ void main() {
       ValueChanged<int>? onPage,
       int? highlight,
       double fontScale = 1,
+      Tafsir tafsir = Tafsir.muyassar,
     }) async {
       _phone(tester);
       await tester.pumpWidget(
@@ -173,6 +175,7 @@ void main() {
             fontScale: fontScale,
             initialAyah: initialAyah,
             showTafsir: showTafsir,
+            tafsir: tafsir,
             onPrintedPage: onPage,
             highlightVerse: highlight,
           ),
@@ -246,15 +249,56 @@ void main() {
         findsOneWidget,
       );
     });
+
+    testWidgets('shows Al-Sa\'di once, after the last verse it explains', (
+      tester,
+    ) async {
+      final dir = Directory.systemTemp.createTempSync('tafsir');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      // Verses 1-3 explained together, then 4-5, then one verse at a time.
+      final text = [
+        for (var i = 1; i <= 286; i++)
+          i <= 3 ? 'verses 1-3' : (i <= 5 ? 'verses 4-5' : 'verse $i'),
+      ];
+      File('${dir.path}/saadi-2.json').writeAsStringSync(jsonEncode(text));
+      TafsirService.configure(dir: dir);
+      await tester.runAsync(() => TafsirService.forSura(Tafsir.saadi, 2));
+
+      await pumpText(tester, showTafsir: true, tafsir: Tafsir.saadi);
+      await tester.pump();
+
+      Finder under(int ayah, String t) => find.descendant(
+        of: find.byKey(MushafPage.tafsirKey(ayah)),
+        matching: find.text(t),
+      );
+      expect(under(1, 'verses 1-3'), findsNothing);
+      expect(under(2, 'verses 1-3'), findsNothing);
+      expect(under(3, 'verses 1-3'), findsOneWidget);
+      expect(under(4, 'verses 4-5'), findsNothing);
+      expect(under(5, 'verses 4-5'), findsOneWidget);
+    });
   });
 
   group('text view during recitation', () {
-    setUpAll(() {
+    late Directory tafsirDir;
+
+    setUpAll(() async {
       QuranMeta.debugInstance = QuranMeta.parse(
         File('assets/quran/meta.json').readAsStringSync(),
       );
+      // A tafsir line under every verse, loaded here rather than left over
+      // from an earlier test, so the verses stand as far apart as on a phone.
+      tafsirDir = Directory.systemTemp.createTempSync('tafsir');
+      File('${tafsirDir.path}/ar.muyassar-2.json').writeAsStringSync(
+        jsonEncode(List.generate(286, (i) => 'tafsir of verse ${i + 1}')),
+      );
+      TafsirService.configure(dir: tafsirDir);
+      await TafsirService.forSura(Tafsir.muyassar, 2);
     });
-    tearDownAll(() => QuranMeta.debugInstance = null);
+    tearDownAll(() {
+      QuranMeta.debugInstance = null;
+      tafsirDir.deleteSync(recursive: true);
+    });
 
     Widget text({int? highlight, bool tafsir = false}) => _app(
       MushafPage(

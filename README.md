@@ -206,6 +206,7 @@ python3 tool/build_content_assets.py   # downloads into .content_cache/, writes 
 | An-Nawawi's Forty | Arabic and English, fawazahmed0/hadith-api (text from sunnah.com); six source defects fixed by the script, each asserted |
 | Forty Hadith Qudsi | Arabic and English, fawazahmed0/hadith-api |
 | Tafsir | Al-Muyassar and Al-Jalalayn, fetched on demand and cached, or saved in full from Settings |
+| Tafsir al-Sa'di | *Taysir al-Karim al-Rahman*, ed. Abd al-Rahman al-Luwayhiq, Mu'assasat al-Risalah, 1st edition 2000, from the [Quranpedia](https://quranpedia.net) data dump (book 3). Downloaded once on the phone when first picked and kept per sura. Al-Sa'di died in 1957, so the text is in the public domain; the edition and source are credited in the app. Not offered on the web build. |
 | Recitation | everyayah.com, streamed per verse |
 | Quran font | Amiri Quran (SIL OFL, `assets/fonts/OFL-AmiriQuran.txt`) |
 | Interface font | IBM Plex Sans Arabic, Regular, Medium and Bold (SIL OFL, `assets/fonts/OFL-IBMPlexSansArabic.txt`) |

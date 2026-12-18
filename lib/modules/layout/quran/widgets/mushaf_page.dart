@@ -578,6 +578,11 @@ class _TafsirLine extends StatelessWidget {
         if (snap.connectionState != ConnectionState.done) {
           text = '…';
         } else if (snap.data case final list? when verse < list.length) {
+          // Al-Sa'di explains a group of verses at once: show it once, after
+          // the last verse of the group.
+          if (!TafsirService.isPassageEnd(list, verse)) {
+            return const SizedBox.shrink();
+          }
           text = list[verse];
         } else {
           text = TafsirService.supported
