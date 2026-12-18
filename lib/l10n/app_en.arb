@@ -551,7 +551,7 @@
       }
     }
   },
-  "shareAppText": "Sakina, a quiet companion for Quran, dhikr and prayer. Download the test version for Android: {link}",
+  "shareAppText": "Sakina, a quiet companion for Quran, dhikr and prayer. Get it here: {link}",
   "shareAppSubtitle": "Send the download link to family and friends",
   "@shareAppText": {
     "placeholders": {

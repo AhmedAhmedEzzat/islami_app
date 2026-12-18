@@ -6,8 +6,10 @@ name: Android APK
 # downloaded straight onto the phone.
 #
 # A build from master, or one run by hand, also replaces the files of the
-# "sakina-test" pre-release: the one link the app's Share Sakina sends, so
-# testers always get the newest build without a new link.
+# "sakina-test" pre-release, so a tester who installs from GitHub always gets
+# the newest build. The app itself never shows that link: Share Sakina sends
+# the repository variable SAKINA_ANDROID_LINK (such as the Google Play page),
+# and is hidden when the variable is not set.
 #
 # Once the Play upload key is stored in the repository's secrets (see
 # "Publishing to Google Play" in README.md), the same run also builds the
@@ -83,9 +85,12 @@ jobs:
       # Requests"), which fails the build through no fault of the code. Try
       # up to three times, a minute apart, before failing.
       - name: Build APKs
+        env:
+          SAKINA_ANDROID_LINK: ${{ vars.SAKINA_ANDROID_LINK }}
         run: |
           for attempt in 1 2 3; do
-            if flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64; then
+            if flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64 \
+                --dart-define=SAKINA_ANDROID_LINK="$SAKINA_ANDROID_LINK"; then
               exit 0
             fi
             echo "Build attempt $attempt failed; retrying in 60 seconds."
@@ -95,9 +100,11 @@ jobs:
 
       - name: Build app bundle for Google Play
         if: env.HAS_UPLOAD_KEY == 'true'
+        env:
+          SAKINA_ANDROID_LINK: ${{ vars.SAKINA_ANDROID_LINK }}
         run: |
           for attempt in 1 2 3; do
-            flutter build appbundle --release && exit 0
+            flutter build appbundle --release --dart-define=SAKINA_ANDROID_LINK="$SAKINA_ANDROID_LINK" && exit 0
             echo "Bundle attempt $attempt failed; retrying in 60 seconds."
             sleep 60
           done
