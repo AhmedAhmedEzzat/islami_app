@@ -361,6 +361,50 @@ with `--dart-define=SAKINA_IOS_LINK=...` (see `lib/core/constants/app_links.dart
   is asked for the city's name.
 - **Vibrate**: tasbeh haptics.
 
+## iPhone testing with TestFlight
+
+iPhone testers get Sakina through **TestFlight**, Apple's beta app: you send
+one public link, they install TestFlight, tap the link, and each new build
+reaches them by itself. Up to 10,000 testers can join one link. No Mac is
+needed: **Actions > iOS** builds on GitHub's Mac machines, and on every push it
+already checks that the iOS app compiles.
+
+One-time setup, all on Apple's side and yours to do:
+
+1. **Join the Apple Developer Program** (99 USD a year) with an Apple Account
+   that has two-factor sign-in, under your legal name.
+2. **Register the app ID** `com.ahmedezzat.sakina` (Certificates, Identifiers
+   & Profiles > Identifiers), then **create the app** in App Store Connect
+   (Apps > New App, iOS, name Sakina, that bundle ID).
+3. **Make an App Store Connect API key** (Users and Access > Integrations >
+   App Store Connect API, access App Manager). Download the `.p8` file; Apple
+   lets you download it only once.
+4. **Make a certificate key** on your laptop:
+   `ssh-keygen -t rsa -b 2048 -m PEM -f sakina_cert_key -q -N ""`.
+   Keep the file safe; the same key is used for every build.
+5. **Add them to the repository** (Settings > Secrets and variables > Actions):
+
+   | Kind | Name | Value |
+   | --- | --- | --- |
+   | Secret | `APP_STORE_CONNECT_PRIVATE_KEY` | the whole `.p8` file |
+   | Secret | `CERTIFICATE_PRIVATE_KEY` | the whole `sakina_cert_key` file |
+   | Variable | `APP_STORE_CONNECT_ISSUER_ID` | Issuer ID from step 3 |
+   | Variable | `APP_STORE_CONNECT_KEY_IDENTIFIER` | Key ID from step 3 |
+
+6. **Run Actions > iOS > Run workflow** on `master`. It signs the app, uploads
+   it, and sends it to Beta App Review.
+7. In App Store Connect > TestFlight, fill in **Test Information** (feedback
+   email, a short description) and a **privacy policy URL**, add an
+   **External Testing** group, add the build to it, and turn on its **Public
+   Link**. Apple reviews the first build (usually within a day or two).
+8. Set the repository variables `TESTFLIGHT_GROUP` (the group's name, so later
+   builds go to it by themselves) and `SAKINA_IOS_LINK` (the public link, so
+   Share Sakina on iPhone sends it).
+
+After that, every merge to `master` sends a new build to the testers.
+TestFlight builds stop opening after 90 days, so testers need a newer one
+by then.
+
 ## Publishing to Google Play
 
 Google Play takes an **app bundle** (`.aab`) signed with your own **upload
