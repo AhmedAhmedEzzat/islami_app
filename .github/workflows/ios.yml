@@ -1,0 +1,112 @@
+name: iOS
+
+# Builds Sakina for iPhone on GitHub's Mac machines, so no Mac is needed.
+#
+# Every push to master or a claude/ branch builds the app without signing,
+# which checks that the iOS app still compiles.
+#
+# Once the App Store Connect key and the certificate key are stored in the
+# repository's secrets (see "iPhone testing with TestFlight" in README.md),
+# builds from master and hand-run builds are signed and uploaded to
+# TestFlight instead. Testers who joined through the TestFlight public link
+# then get each new build in the TestFlight app. Nothing is sent to Apple
+# while the secrets are missing.
+on:
+  workflow_dispatch:
+  push:
+    branches: [master, 'claude/**']
+
+concurrency:
+  group: ios-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    # Xcode 26 and the iOS 26 SDK: workmanager's iOS code needs them, and
+    # Apple takes uploads only from a current Xcode.
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      # Secrets cannot be tested in an `if:` directly, so these say whether
+      # the keys are there and whether this build should go to TestFlight.
+      HAS_APPLE_KEYS: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY != '' && secrets.CERTIFICATE_PRIVATE_KEY != '' }}
+      TO_TESTFLIGHT: ${{ github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/master' }}
+      SAKINA_IOS_LINK: ${{ vars.SAKINA_IOS_LINK }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: |
+          xcodebuild -version
+          flutter pub get
+
+      - name: Build without signing
+        if: env.HAS_APPLE_KEYS != 'true' || env.TO_TESTFLIGHT != 'true'
+        run: flutter build ios --release --no-codesign --dart-define=SAKINA_IOS_LINK="$SAKINA_IOS_LINK"
+
+      # Codemagic's command line tools (free, open source) use the App Store
+      # Connect key to create or fetch the distribution certificate and
+      # profile, which is what Xcode would otherwise do on a Mac.
+      - name: Set up signing
+        if: env.HAS_APPLE_KEYS == 'true' && env.TO_TESTFLIGHT == 'true'
+        env:
+          APP_STORE_CONNECT_ISSUER_ID: ${{ vars.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_KEY_IDENTIFIER: ${{ vars.APP_STORE_CONNECT_KEY_IDENTIFIER }}
+          APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+          CERTIFICATE_PRIVATE_KEY: ${{ secrets.CERTIFICATE_PRIVATE_KEY }}
+        run: |
+          pipx install codemagic-cli-tools
+          keychain initialize
+          app-store-connect fetch-signing-files com.ahmedezzat.sakina \
+            --type IOS_APP_STORE \
+            --create
+          keychain add-certificates
+          xcode-project use-profiles
+
+      # Each upload needs a higher build number than the last, so it follows
+      # the workflow's run number.
+      - name: Build for TestFlight
+        if: env.HAS_APPLE_KEYS == 'true' && env.TO_TESTFLIGHT == 'true'
+        run: |
+          flutter build ipa --release \
+            --build-number=${{ github.run_number }} \
+            --export-options-plist="$HOME/export_options.plist" \
+            --dart-define=SAKINA_IOS_LINK="$SAKINA_IOS_LINK"
+
+      # Uploads the build and sends it to Beta App Review, which Apple needs
+      # before testers outside the team can install it. After the first build
+      # of a version, later ones are usually let through without a full review.
+      # TESTFLIGHT_GROUP is the external group with the public link.
+      - name: Upload to TestFlight
+        if: env.HAS_APPLE_KEYS == 'true' && env.TO_TESTFLIGHT == 'true'
+        env:
+          APP_STORE_CONNECT_ISSUER_ID: ${{ vars.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_KEY_IDENTIFIER: ${{ vars.APP_STORE_CONNECT_KEY_IDENTIFIER }}
+          APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+          TESTFLIGHT_GROUP: ${{ vars.TESTFLIGHT_GROUP }}
+          WHATS_NEW: "Test build from ${{ github.ref_name }} (${{ github.sha }}). Please try prayer times, the Quran reader, radio and notifications, and send feedback from TestFlight."
+        run: |
+          ipa=$(find build/ios/ipa -name '*.ipa' | head -n 1)
+          group=()
+          if [ -n "$TESTFLIGHT_GROUP" ]; then group=(--beta-group "$TESTFLIGHT_GROUP"); fi
+          app-store-connect publish \
+            --path "$ipa" \
+            --testflight \
+            --whats-new "$WHATS_NEW" \
+            ${group[@]+"${group[@]}"}
+
+      - name: Keep the build
+        if: env.HAS_APPLE_KEYS == 'true' && env.TO_TESTFLIGHT == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: sakina-ios-${{ github.run_number }}
+          path: build/ios/ipa/*.ipa
+          retention-days: 14
