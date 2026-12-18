@@ -185,16 +185,17 @@ class MoreView extends StatelessWidget {
                     subtitle: Text(l10n.rateAppSubtitle),
                     onTap: ReviewPrompt.openStore,
                   ),
-                ListTile(
-                  leading: const Icon(Icons.share_outlined),
-                  title: Text(l10n.shareApp),
-                  subtitle: Text(l10n.shareAppSubtitle),
-                  // The link opens the newest test build, so it stays
-                  // current as new versions come out.
-                  onTap: () => SharePlus.instance.share(
-                    ShareParams(text: l10n.shareAppText(AppLinks.download)),
+                // Only when this build was given a link for this phone (see
+                // AppLinks), so it never sends one that leads nowhere.
+                if (AppLinks.download case final link?)
+                  ListTile(
+                    leading: const Icon(Icons.share_outlined),
+                    title: Text(l10n.shareApp),
+                    subtitle: Text(l10n.shareAppSubtitle),
+                    onTap: () => SharePlus.instance.share(
+                      ShareParams(text: l10n.shareAppText(link)),
+                    ),
                   ),
-                ),
                 ListTile(
                   leading: const Icon(Icons.shield_outlined),
                   title: Text(l10n.privacyTitle),
